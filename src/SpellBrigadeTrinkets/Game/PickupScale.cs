@@ -41,6 +41,8 @@ internal static class PickupScale
         }
     }
 
+    private static readonly string[] EffectShaderWords = { "glow", "magic", "particle", "additive", "beam", "trail", "fresnel", "outline", "shadow", "sprite" };
+
     private static bool Try(Il2CppSystem.Type type, string what)
     {
         var found = UObject.FindObjectsOfType(type);
@@ -50,33 +52,66 @@ internal static class PickupScale
             if (c == null || !c.gameObject.activeInHierarchy) continue;
             // non-generic lookup: some generic component lookups throw in this game's interop
             var renderers = c.GetComponentsInChildren(Il2CppType.Of<Renderer>(), false);
-            Bounds? b = null;
+            var parts = new System.Collections.Generic.List<(string Name, Bounds B, int Verts, bool Used, string Why)>();
             foreach (var comp in renderers)
             {
                 var r = comp?.TryCast<Renderer>();
                 if (r == null || !r.enabled) continue;
-                // only the solid model: no particles, trails, glow sprites or ground decals
-                if (r.TryCast<MeshRenderer>() == null && r.TryCast<SkinnedMeshRenderer>() == null) continue;
+                var mr = r.TryCast<MeshRenderer>();
+                var smr = r.TryCast<SkinnedMeshRenderer>();
+                if (mr == null && smr == null) continue; // particles, trails, sprites, lines
                 var rb = r.bounds;
-                // flat pieces lying on the ground (shadow blobs, glow discs) are not the pickup itself
-                if (rb.size.y < 0.15f * Mathf.Max(rb.size.x, rb.size.z)) continue;
-                if (b == null) b = rb;
-                else
+                string shader = "";
+                try { shader = r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : ""; } catch { }
+                int verts = 0;
+                try
                 {
-                    var bb = b.Value;
-                    bb.Encapsulate(r.bounds);
-                    b = bb;
+                    Mesh? mesh = smr != null ? smr.sharedMesh : r.GetComponent(Il2CppType.Of<MeshFilter>())?.TryCast<MeshFilter>()?.sharedMesh;
+                    verts = mesh != null ? mesh.vertexCount : 0;
                 }
+                catch { }
+
+                string why = "";
+                var low = shader.ToLowerInvariant();
+                foreach (var w in EffectShaderWords)
+                    if (low.Contains(w)) why = "effect shader";
+                if (why == "" && rb.size.y < 0.15f * Mathf.Max(rb.size.x, rb.size.z)) why = "flat";
+                parts.Add(($"{r.gameObject.name} ({shader})", rb, verts, why == "", why));
             }
 
-            if (b == null) continue;
-            var size = b.Value.size;
-            float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
-            if (longest < 0.05f || longest > 5f) continue;
+            // The pickup's own model: the solid part with the most vertices; other solid parts only count when they
+            // are not much bigger than it (a glow shell or aura mesh around the potion is).
+            int main = -1;
+            for (int i = 0; i < parts.Count; i++)
+                if (parts[i].Used && (main < 0 || parts[i].Verts > parts[main].Verts)) main = i;
+            if (main < 0)
+            {
+                LogParts(what, parts, null);
+                continue;
+            }
+
+            float mainLongest = Longest(parts[main].B);
+            var b = parts[main].B;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (i == main || !parts[i].Used) continue;
+                if (Longest(parts[i].B) > mainLongest * 1.3f)
+                {
+                    parts[i] = (parts[i].Name, parts[i].B, parts[i].Verts, false, "bigger than the main model");
+                    continue;
+                }
+
+                b.Encapsulate(parts[i].B);
+            }
+
+            float longest = Longest(b);
+            LogParts(what, parts, longest);
+            if (longest < 0.05f || longest > 2f) continue;
             _samples++;
             if (longest > _measured + 0.01f)
             {
                 _measured = longest;
+                var size = b.size;
                 ModLog.Info(FormattableString.Invariant(
                     $"Trinkets sized like the game's {what}: {size.x:0.00} x {size.y:0.00} x {size.z:0.00} units, longest side {longest:0.00}."));
             }
@@ -85,5 +120,20 @@ internal static class PickupScale
         }
 
         return false;
+    }
+
+    private static float Longest(Bounds b) => Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+
+    private static readonly System.Collections.Generic.HashSet<string> Logged = new();
+
+    /// <summary>Once per pickup kind: every renderer looked at, with its size and whether it counted.</summary>
+    private static void LogParts(string what, System.Collections.Generic.List<(string Name, Bounds B, int Verts, bool Used, string Why)> parts, float? longest)
+    {
+        if (!Logged.Add(what)) return;
+        var sb = new System.Text.StringBuilder($"Measuring the game's {what}: ");
+        sb.Append(longest == null ? "no solid model found" : FormattableString.Invariant($"longest side {longest:0.00}"));
+        foreach (var p in parts)
+            sb.Append(FormattableString.Invariant($"\n    {(p.Used ? "used" : "skipped")} {p.Name}: {p.B.size.x:0.00} x {p.B.size.y:0.00} x {p.B.size.z:0.00}, {p.Verts} verts{(p.Why != "" ? ", " + p.Why : "")}"));
+        ModLog.Info(sb.ToString());
     }
 }

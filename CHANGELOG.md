@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.10
+- Fixed trinkets being sized far too big (the self-test measured 3.64 units): the measuring now takes the potion's or magnet's own model (its most detailed solid mesh) and skips glow, magic and other effect meshes around it, and anything much bigger than the model. It logs every part it looked at.
+
 ## 0.1.9
 - Test Kit self-test steps (only when the Test Kit's self-test is armed): trinket size against the game's potion/magnet, all seven on the ground, and the buff icons above the HP bar with a counting-down badge.
 
