@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15
+- Buff icons sit right after the HP bar's right tip, level with the bar (where Stefan's arrow pointed).
+- Buff icons use painted art rendered from each trinket's own model; the Ward Charm got a painted shield picture, also used on the ground until it has a model.
+- No more pickup text like "Gold Pouch  Team: +25 gold" (Look.ShowPickupText brings it back).
+- Trinkets are 25% bigger (0.625 of the potion bottle) and spin on the spot like the potion, at its measured speed.
+- With Loot Beams 0.3.0+ installed, trinkets on the ground get a beam in their own colour.
+
 ## 0.1.14
 - Giant Cap and Mana Spring no longer throw the game's "Sequence contains no matching element" error. The read-back in 0.1.13 showed why: adding to the game's list of buff effects through the interop stored a pointer instead of the entry (stat came back as -1571616592, no effect). The entries are now written in place with the game's real layout, and the broken entries from older builds are repaired.
 - Self-test checks that every wizard's buff-effect list really holds Size and XPGain entries.

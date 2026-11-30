@@ -22,6 +22,7 @@ internal static class ModConfig
     public static ConfigEntry<float> HudScale = null!;
     public static ConfigEntry<float> HudBottom = null!;
     public static ConfigEntry<string> HudSide = null!;
+    public static ConfigEntry<bool> ShowPickupText = null!;
     public static ConfigEntry<bool> WizardGlow = null!;
     public static ConfigEntry<bool> LogEffects = null!;
     public static ConfigEntry<bool> TestHotkeys = null!;
@@ -67,6 +68,7 @@ internal static class ModConfig
         ShowHud = cfg.Bind("Look", "ShowHud", true, "Icons with a timer ring for your active trinket buffs, plus a short banner on pickup.");
         HudScale = cfg.Bind("Look", "HudScale", 1f,
             new ConfigDescription("Size of the buff icons.", new AcceptableValueRange<float>(0.5f, 3f)));
+        ShowPickupText = cfg.Bind("Look", "ShowPickupText", false, "Show a line of text (like \"Gold Pouch  Team: +25 gold\") when a trinket is picked up. Off by default: the buff icon says it.");
         HudSide = cfg.Bind("Look", "HudSide", "Right",
             new ConfigDescription("Which side of the game's health/spell bar the buff icons sit on. They slide further out by themselves when other HUD art is in the way.",
                 new AcceptableValueList<string>("Right", "Left")));

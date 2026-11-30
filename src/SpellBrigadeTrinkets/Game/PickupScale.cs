@@ -18,7 +18,7 @@ internal static class PickupScale
     /// Trinket longest side relative to the potion's model. Stefan (30 Nov): "half the size would be fine" against
     /// 0.1.10's 1.22 units. Self-test round 3 measured the potion bottle itself at 1.16, so half of it.
     /// </summary>
-    private const float Relative = 0.5f;
+    private const float Relative = 0.625f; // Stefan, 30 Nov later: "25 percent bigger" than 0.1.14's 0.5
 
     private const int Samples = 5;
 
@@ -34,8 +34,17 @@ internal static class PickupScale
 
     public static bool Measured => _measured > 0f;
 
+    /// <summary>How fast the game's potion turns (degrees per second, around the vertical), once measured.</summary>
+    public static float SpinSpeed => _spin != 0f ? _spin : FallbackSpin;
+
+    private const float FallbackSpin = 90f;
+    private static Transform? _probe;
+    private static float _probeStart, _probeLastYaw, _probeTurned;
+    private static float _spin;
+
     public static void Update(float now)
     {
+        MeasureSpin(now);
         // a few samples, keeping the largest: a potion that is still popping in (scaling up) reads too small
         if (_samples >= Samples || now < _nextTry) return;
         _nextTry = now + 3f;
@@ -100,6 +109,7 @@ internal static class PickupScale
                 continue;
             }
 
+            if (_probe == null && _spin == 0f) StartSpinProbe(c.transform, renderers, main, parts);
             var b = parts[main].B;
             float longest = Longest(b);
             LogParts(what, parts, longest);
@@ -117,6 +127,46 @@ internal static class PickupScale
         }
 
         return false;
+    }
+
+    private static void StartSpinProbe(Transform root, System.Collections.Generic.IEnumerable<Component> renderers, int main, System.Collections.Generic.List<(string Name, Bounds B, int Verts, bool Used, string Why)> parts)
+    {
+        // the main part's own transform (the model may turn inside a still root)
+        Transform t = root;
+        foreach (var comp in renderers)
+        {
+            var r = comp?.TryCast<Renderer>();
+            if (r != null && parts[main].Name.StartsWith(r.gameObject.name + " (", StringComparison.Ordinal)) { t = r.transform; break; }
+        }
+
+        _probe = t;
+        _probeStart = Time.unscaledTime;
+        _probeLastYaw = t.eulerAngles.y;
+        _probeTurned = 0f;
+    }
+
+    /// <summary>Follows the potion's yaw for 2 s, frame by frame, to copy its spin.</summary>
+    private static void MeasureSpin(float now)
+    {
+        if (_probe == null || _spin != 0f) return;
+        try
+        {
+            float yaw = _probe.eulerAngles.y;
+            _probeTurned += Mathf.DeltaAngle(_probeLastYaw, yaw);
+            _probeLastYaw = yaw;
+            if (now - _probeStart < 2f) return;
+            float rate = _probeTurned / (now - _probeStart);
+            _spin = Mathf.Abs(rate) > 10f ? rate : FallbackSpin;
+            ModLog.Info(FormattableString.Invariant($"The game's potion turns {rate:0} degrees a second; trinkets spin at {_spin:0}."));
+        }
+        catch
+        {
+            _spin = FallbackSpin; // the potion was picked up mid-measurement
+        }
+        finally
+        {
+            if (_spin != 0f) _probe = null;
+        }
     }
 
     private static float Longest(Bounds b) => Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));

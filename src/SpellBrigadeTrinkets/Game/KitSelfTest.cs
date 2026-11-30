@@ -48,7 +48,8 @@ internal static class KitSelfTest
         Mark(FormattableString.Invariant($"pickup model longest side = {PickupScale.PickupLongest:0.00}, trinket size = {PickupScale.Size:0.00} units"));
         Check(PickupScale.Measured, "the game's potion or magnet was measured");
         Check(PickupScale.PickupLongest is > 0.2f and < 1.5f, FormattableString.Invariant($"pickup model {PickupScale.PickupLongest:0.00} is bottle-sized (0.2-1.5), no effect meshes"));
-        Check(PickupScale.Size is > 0.3f and < 0.8f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is about half of 0.1.10's 1.22 (0.3-0.8)"));
+        Check(PickupScale.Size is > 0.6f and < 0.9f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is 25% over 0.1.14's 0.60 (0.6-0.9)"));
+        Mark(FormattableString.Invariant($"trinkets spin at {PickupScale.SpinSpeed:0} degrees a second"));
     }
 
     private static IEnumerator DropAll()
@@ -62,7 +63,10 @@ internal static class KitSelfTest
         var (shown, models) = OrbRenderer.Census();
         Mark($"lying trinkets drawn: {shown}, as 3D models: {models}");
         Check(shown == 7, $"7 trinkets drawn ({shown})");
-        Check(models == 6, $"6 of them are models, the Ward Charm an orb ({models})");
+        Check(models == 6, $"6 of them are models, the Ward Charm its painted picture ({models})");
+        bool beams = AppDomain.CurrentDomain.GetAssemblies().Any(x => x.GetName().Name == "SpellBrigadeLootBeams");
+        if (beams) Check(LootBeamsLink.Linked, "Loot Beams 0.3.0+ found, trinkets report their beams to it");
+        else Mark("Loot Beams not installed, no beam check");
     }
 
     private static IEnumerator PickUpAndCheckHud()
@@ -74,6 +78,7 @@ internal static class KitSelfTest
             $"{covered} of {players} wizard buff-effect lists hold real Size and XPGain entries (else Giant Cap / Mana Spring throw)");
         yield return 1.2f; // icons placed, banner showing
         Capture("buff-icons-banner");
+        Check(!BuffHud.BannerShown, "no pickup text (like '+25 gold') on screen");
         yield return 2.5f; // banner gone
         Capture("buff-icons");
 
@@ -83,10 +88,9 @@ internal static class KitSelfTest
         Check(bar != null, "found the game's HP bar");
         if (bar != null && row != null)
         {
-            Check(row.Value.yMin >= bar.Value.yMax, "icon row sits above the HP bar (not on it)");
-            Check(row.Value.yMin - bar.Value.yMax < bar.Value.height * 3f, "icon row sits just above the bar, not floating high");
-            Check(row.Value.xMax > bar.Value.center.x && row.Value.xMin < bar.Value.xMax + bar.Value.width * 0.5f,
-                "icon row is at the bar's right end");
+            Check(row.Value.xMin >= bar.Value.xMax, "icon row starts right of the HP bar's right tip");
+            Check(row.Value.xMin - bar.Value.xMax < bar.Value.height * 2f, "icon row sits right next to the tip, not far off");
+            Check(Mathf.Abs(row.Value.center.y - bar.Value.center.y) < bar.Value.height, "icon row is level with the bar");
             var hit = HudPlacer.Overlapping(row.Value);
             Check(hit == null, hit == null ? "icon row overlaps no other HUD" : $"icon row overlaps '{hit.Value.Name}' {Fmt(hit.Value.Box)}");
         }

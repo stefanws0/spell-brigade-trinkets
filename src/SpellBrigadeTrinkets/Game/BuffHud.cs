@@ -41,6 +41,9 @@ internal static class BuffHud
     private static Vector2 _at;
     private static bool _placed;
     private static TextMeshProUGUI? _banner;
+
+    /// <summary>Self-test: whether the pickup text is on screen.</summary>
+    public static bool BannerShown => _banner != null && _banner.enabled;
     private static readonly List<Slot> Slots = new();
     private static readonly List<ShownBuff> Mine = new();
     private static float _bannerStart = -10f;
@@ -104,7 +107,7 @@ internal static class BuffHud
             if (slot.Kind != b.Kind)
             {
                 slot.Kind = b.Kind;
-                slot.Icon.sprite = Art.Get(Trinkets.Of(b.Kind).Icon);
+                slot.Icon.sprite = Art.Get("buff_" + Trinkets.Of(b.Kind).Icon) ?? Art.Get(Trinkets.Of(b.Kind).Icon);
             }
 
             var rt = slot.Root.GetComponent<RectTransform>();
@@ -162,6 +165,14 @@ internal static class BuffHud
 
     private static void Banner(float now)
     {
+        if (!ModConfig.ShowPickupText.Value)
+        {
+            // Stefan (30 Nov): no "+25 gold" style text on pickup
+            ClientView.Banners.Clear();
+            if (_banner!.enabled) _banner.enabled = false;
+            return;
+        }
+
         if (ClientView.Banners.Count > 0 && now - _bannerStart > 0.8f)
         {
             var (kind, text) = ClientView.Banners.Dequeue();
@@ -245,7 +256,8 @@ internal static class BuffHud
         s.Ring.fillMethod = Image.FillMethod.Radial360;
         s.Ring.fillOrigin = (int)Image.Origin360.Top;
         s.Ring.fillClockwise = false;
-        s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.62f);
+        // painted art rendered from the trinket's own model (tools/render_buff_icon_blender.py)
+        s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.74f);
         // Seconds left in a small dark badge at the lower right, like the level number on the game's spell slots.
         // Drawn with the mod's own digit images (tools/make_digits.py): in 0.1.3-0.1.5 a TextMeshPro counter came out
         // as garbled glyphs once the countdown needed digits the game font's atlas didn't hold yet.

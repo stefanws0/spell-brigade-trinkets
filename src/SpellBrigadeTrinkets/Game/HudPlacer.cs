@@ -193,7 +193,23 @@ internal static class HudPlacer
         var bar = _bar ?? new Rect(sw / 2f - 550f * px, ModConfig.HudBottom.Value * px, 1100f * px, 30f * px);
         bool right = !string.Equals(ModConfig.HudSide.Value, "Left", StringComparison.OrdinalIgnoreCase);
 
-        // Just above the bar at its preferred end; when the spell icons (or anything else) are there, slide outward
+        // First choice (Stefan, 30 Nov, with an arrow on a screenshot): right after the bar's right tip, level with
+        // the bar. Slides further right past anything in the way.
+        if (right)
+        {
+            float cy = bar.center.y - rowH / 2f;
+            float yb = Mathf.Max(2f * px, cy);
+            float x = bar.xMax + gap;
+            for (int i = 0; i < 40 && x + rowW <= sw - 4f * px; i++)
+            {
+                var want = new Rect(x, yb, rowW, rowH);
+                var hit = FirstHit(want);
+                if (hit == null) return Report(want, "beside the bar's right tip");
+                x = hit.Value.xMax + gap;
+            }
+        }
+
+        // Otherwise just above the bar at its preferred end; when the spell icons (or anything else) are there, slide outward
         // past them along the same line; if that runs off the screen, try the other end, then stack upwards.
         for (int side = 0; side < 2; side++)
         {

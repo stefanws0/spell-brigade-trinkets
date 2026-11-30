@@ -33,6 +33,9 @@ internal static class OrbRenderer
         public Material? Material;
         public Models.Sorter? Sorter;
         public float Pitch;
+
+        // no model, but a painted picture instead of the plain orb
+        public bool Art;
     }
 
     private sealed class Flash
@@ -104,8 +107,12 @@ internal static class OrbRenderer
                 if (v.Kind != o.Info.Kind)
                 {
                     v.Kind = o.Info.Kind;
-                    v.Icon.sprite = Art.Get(Trinkets.Of(o.Info.Kind).Icon);
-                    SetModel(v, Models.Get(o.Info.Kind));
+                    var model = Models.Get(o.Info.Kind);
+                    // no 3D model yet (Ward Charm): its painted picture stands in, instead of a plain orb
+                    var art = model == null ? Art.Get("buff_" + Trinkets.Of(o.Info.Kind).Icon) : null;
+                    v.Art = art != null;
+                    v.Icon.sprite = art ?? Art.Get(Trinkets.Of(o.Info.Kind).Icon);
+                    SetModel(v, model);
                 }
 
                 var color = Art.ColorOf(o.Info.Kind);
@@ -124,12 +131,17 @@ internal static class OrbRenderer
                 if (cam != null) v.Billboard.rotation = cam.transform.rotation;
 
                 var halo = color;
-                halo.a = (v.Model != null ? 0.45f : 0.55f) * alpha;
+                halo.a = (v.Model != null || v.Art ? 0.45f : 0.55f) * alpha;
                 v.Halo.color = halo;
-                v.Halo.transform.localScale = Vector3.one * ((v.Model != null ? 1.9f : 2.3f) * breathe);
+                v.Halo.transform.localScale = Vector3.one * ((v.Model != null || v.Art ? 1.9f : 2.3f) * breathe);
                 if (v.Model != null)
                 {
                     PoseModel(v, cam, now, phase, alpha);
+                }
+                else if (v.Art)
+                {
+                    v.Icon.color = new Color(1f, 1f, 1f, alpha);
+                    v.Icon.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.3f + phase) * 12f);
                 }
                 else
                 {
@@ -139,6 +151,7 @@ internal static class OrbRenderer
                     v.Icon.color = new Color(1f, 1f, 1f, alpha);
                 }
                 if (!v.Root.activeSelf) v.Root.SetActive(true);
+                if (alpha > 0.05f) LootBeamsLink.Show(kv.Key, new Vector3(o.Info.X, o.Info.Y, o.Info.Z), color, now);
             }
             catch (Exception ex)
             {
@@ -224,7 +237,9 @@ internal static class OrbRenderer
     private static void SetModel(View v, Models.Model? model)
     {
         DropModel(v);
-        v.Ball.enabled = v.Icon.enabled = model == null;
+        v.Ball.enabled = model == null && !v.Art;
+        v.Icon.enabled = model == null;
+        v.Icon.transform.localScale = Vector3.one * (v.Art ? ModelSize : 0.62f);
         if (model == null) return;
         var (mesh, mat) = model.NewInstance();
         var go = new GameObject("Model");
@@ -262,10 +277,11 @@ internal static class OrbRenderer
     private static void PoseModel(View v, Camera? cam, float now, float phase, float alpha)
     {
         var mt = v.Model!.transform;
-        var facing = cam != null ? cam.transform.rotation * Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
-        float sway = Mathf.Sin(now * 1.3f + phase) * 28f;
-        float lean = Mathf.Sin(now * 2.2f + phase) * 6f;
-        mt.rotation = facing * Quaternion.Euler(lean, sway, Mathf.Sin(now * 0.9f + phase) * 8f) * Quaternion.Euler(v.Pitch, 0f, 0f);
+        // Turns round and round on the spot like the game's potion (Stefan, 30 Nov), at the potion's own measured
+        // speed, standing upright but leaned a little towards the camera so fronts and tops read from above.
+        float yaw = now * PickupScale.SpinSpeed + phase * 40f;
+        var up = cam != null ? Vector3.Slerp(Vector3.up, -cam.transform.forward, 0.22f) : Vector3.up;
+        mt.rotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, yaw, 0f);
         if (cam != null && v.Sorter != null && v.Mesh != null)
             v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward));
         if (v.Material != null && v.Material.HasProperty("_Color")) v.Material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
