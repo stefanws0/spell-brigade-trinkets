@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.23
+- Self-test: picks up the Jackpot Coin and checks that Arcane Row's Gamble pull count goes up by one (or, without Gamble, that no pull is added).
+
 ## 0.1.22
 - New trinket: the Jackpot Coin (Stefan's Meshy jackpot coin from Arcane Row's Gamble). Picking it up gives one more pull on the Gamble slot machine this mission. It only drops while the host has Gamble (Arcane Row 0.6.0 with GambleApi); a wizard without Gamble who picks one up gets 40 gold instead.
 - Mana Spring and Giant Cap no longer flash the game's cast-speed emblem on the wizard: they get a silent buff effect, and the trinket's own ring and pickup burst show them.

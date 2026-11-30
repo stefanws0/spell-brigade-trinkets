@@ -24,6 +24,7 @@ internal static class KitSelfTest
             Add("pickup size", 700, MeasureSize);
             Add("all trinkets on the ground", 710, DropAll);
             Add("buff icons and counter", 720, PickUpAndCheckHud);
+            Add("jackpot coin gives a Gamble pull", 730, CoinGivesPull);
             ModLog.Info("Self-test steps registered with the Test Kit.");
         }
         catch (Exception ex)
@@ -70,6 +71,28 @@ internal static class KitSelfTest
         bool beams = AppDomain.CurrentDomain.GetAssemblies().Any(x => x.GetName().Name == "SpellBrigadeLootBeams");
         if (beams) Check(LootBeamsLink.Linked, "Loot Beams 0.3.0+ found, trinkets report their beams to it");
         else Mark("Loot Beams not installed, no beam check");
+    }
+
+    /// <summary>Picks up the Jackpot Coin from the test drop and checks Arcane Row's pull count went up by one.</summary>
+    private static IEnumerator CoinGivesPull()
+    {
+        var api = AppDomain.CurrentDomain.GetAssemblies()
+            .FirstOrDefault(x => x.GetName().Name == "SpellBrigadeArcane")?.GetType("SpellBrigadeArcane.GambleApi");
+        var pulls = api?.GetProperty("PullsLeft");
+        if (pulls == null)
+        {
+            Mark("Arcane Row with GambleApi not installed, no Jackpot Coin pull check");
+            yield break;
+        }
+
+        bool can = GambleLink.CanGamble(Time.time);
+        int before = pulls.GetValue(null) is int b ? b : -1;
+        Check(HostDirector.TestTake(TrinketKind.JackpotCoin), "picked up the Jackpot Coin");
+        yield return 0.5f;
+        int after = pulls.GetValue(null) is int a ? a : -1;
+        Mark($"Gamble pulls left: {before} before the coin, {after} after (CanGamble = {can})");
+        if (can) Check(after == before + 1, $"the Jackpot Coin added one Gamble pull ({before} -> {after})");
+        else Check(after == before, $"no Gamble yet, so no pull added and 40 gold given instead ({before} -> {after})");
     }
 
     private static IEnumerator PickUpAndCheckHud()
