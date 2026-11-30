@@ -2,6 +2,7 @@ namespace SpellBrigadeTrinkets.Game;
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Il2CppInterop.Runtime;
 using SpellBrigadeTrinkets.Core;
 using UObject = UnityEngine.Object;
@@ -27,6 +28,25 @@ internal static class EffectBindings
         Update(now);
     }
 
+    /// <summary>Self-test: how many in-level effect players there are, and how many have every needed stat with an effect.</summary>
+    public static (int Players, int Covered) Coverage()
+    {
+        int players = 0, covered = 0;
+        foreach (var p in UObject.FindObjectsOfType<PickupBuffEffectPlayer>())
+        {
+            var list = p?.statEffects;
+            if (list == null) continue;
+            players++;
+            var ok = new HashSet<StatType>();
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].Effect != null) ok.Add(list[i].StatType);
+            bool all = Needed.Count > 0;
+            foreach (var s in Needed) all &= ok.Contains(s);
+            if (all) covered++;
+        }
+        return (players, covered);
+    }
+
     public static void Update(float now)
     {
         if (now < _next) return;
@@ -49,15 +69,20 @@ internal static class EffectBindings
                 if (list == null || list.Count == 0) continue;
                 var have = new HashSet<StatType>();
                 var names = new List<string>();
+                var broken = new List<int>(); // entries an older build wrote wrongly (stat read back as garbage)
                 for (int i = 0; i < list.Count; i++)
                 {
-                    have.Add(list[i].StatType);
-                    names.Add(list[i].StatType.ToString());
+                    var st = list[i].StatType;
+                    names.Add(Enum.IsDefined(typeof(StatType), st) ? st.ToString() : "broken");
+                    if (Enum.IsDefined(typeof(StatType), st)) have.Add(st);
+                    else broken.Add(i);
                 }
 
-                var donor = list[0];
+                PickupBuffEffectPlayer.StatEffectBinding? donor = null;
                 for (int i = 0; i < list.Count; i++)
-                    if (list[i].StatType == StatType.FireRate) donor = list[i];
+                    if (Enum.IsDefined(typeof(StatType), list[i].StatType) && list[i].Effect != null
+                        && (donor == null || list[i].StatType == StatType.FireRate)) donor = list[i];
+                if (donor == null) continue;
 
                 bool missing = false;
                 foreach (var stat in Needed) missing |= !have.Contains(stat);
@@ -66,17 +91,31 @@ internal static class EffectBindings
                 foreach (var stat in Needed)
                 {
                     if (have.Contains(stat)) continue;
-                    var b = new PickupBuffEffectPlayer.StatEffectBinding { StatType = stat, Effect = donor.Effect };
-                    list.Add(b);
+                    int index;
+                    if (broken.Count > 0) { index = broken[0]; broken.RemoveAt(0); }
+                    else
+                    {
+                        // List<struct>.Add through the interop writes the wrapper's pointer instead of the struct
+                        // (0.1.13 read back "-1571616592(no effect)"), so Add only grows the list and the slot is
+                        // then written in place with the real struct layout
+                        list.Add(donor);
+                        index = list.Count - 1;
+                    }
+                    if (!StructSlot.Write(list.Pointer, index, (int)stat, donor.Effect.Pointer, out var why))
+                    {
+                        ModLog.Warn($"Could not add the {stat} buff effect: {why}.");
+                        _next = now + 1e9f; // never retry a layout we do not understand
+                        return;
+                    }
                     added.Add(stat.ToString());
                 }
 
                 // read the list back: proves the entries really landed in the game's list
                 var after = new List<string>();
                 var fresh = p.statEffects;
-                for (int i = 0; i < fresh.Count; i++) after.Add(fresh[i].StatType + (fresh[i].Effect != null ? "" : "(no effect)"));
+                for (int i = 0; i < fresh.Count; i++) after.Add((Enum.IsDefined(typeof(StatType), fresh[i].StatType) ? fresh[i].StatType.ToString() : "broken") + (fresh[i].Effect != null ? "" : "(no effect)"));
                 if (_logs++ < 8)
-                    ModLog.Info($"Buff effects on '{p.gameObject.name}' ({(p.gameObject.scene.IsValid() ? "in the level" : "prefab")}): had [{string.Join(", ", names)}], added [{string.Join(", ", added)}] (reusing the {donor.StatType} effect); list now [{string.Join(", ", after)}].");
+                    ModLog.Info($"Buff effects on '{p.gameObject.name}' ({(p.gameObject.scene.IsValid() ? "in the level" : "prefab")}): had [{string.Join(", ", names)}], added [{string.Join(", ", added)}] (reusing the {donor!.StatType} effect); list now [{string.Join(", ", after)}].");
             }
         }
         catch (Exception ex)
@@ -84,5 +123,40 @@ internal static class EffectBindings
             _next = now + 30f;
             ModLog.ErrorThrottled("bindings", ex, now, 60f);
         }
+    }
+}
+
+/// <summary>Writes one <c>StatEffectBinding</c> straight into the game's list storage (IL2CPP layout).</summary>
+internal static class StructSlot
+{
+    public static bool Write(IntPtr list, int index, int stat, IntPtr effect, out string why)
+    {
+        why = "";
+        var hdr = (uint)(IntPtr.Size * 2); // Il2CppObject: klass + monitor
+        var listClass = IL2CPP.il2cpp_object_get_class(list);
+        var itemsField = IL2CPP.il2cpp_class_get_field_from_name(listClass, "_items");
+        if (itemsField == IntPtr.Zero) { why = "no _items field"; return false; }
+        var items = Marshal.ReadIntPtr(list + (int)IL2CPP.il2cpp_field_get_offset(itemsField));
+        if (items == IntPtr.Zero) { why = "no storage"; return false; }
+
+        var klass = Il2CppClassPointerStore<PickupBuffEffectPlayer.StatEffectBinding>.NativeClassPtr;
+        uint align = 0;
+        int size = IL2CPP.il2cpp_class_value_size(klass, ref align);
+        var fs = IL2CPP.il2cpp_class_get_field_from_name(klass, "<StatType>k__BackingField");
+        var fe = IL2CPP.il2cpp_class_get_field_from_name(klass, "<Effect>k__BackingField");
+        if (fs == IntPtr.Zero || fe == IntPtr.Zero) { why = "struct fields not found"; return false; }
+        uint so = IL2CPP.il2cpp_field_get_offset(fs), eo = IL2CPP.il2cpp_field_get_offset(fe);
+        if (so >= hdr) so -= hdr; // value type field offsets include the object header
+        if (eo >= hdr) eo -= hdr;
+        if (size <= 0 || so + 4 > size || eo + IntPtr.Size > size) { why = $"odd layout (size {size}, stat {so}, effect {eo})"; return false; }
+
+        // Il2CppArray: header, bounds pointer, max_length, then the elements
+        long length = Marshal.ReadInt64(items + (int)hdr + IntPtr.Size);
+        if (index < 0 || index >= length) { why = $"slot {index} outside storage of {length}"; return false; }
+        var slot = items + (int)hdr + IntPtr.Size * 2 + index * size;
+        for (int b = 0; b < size; b++) Marshal.WriteByte(slot + b, 0);
+        Marshal.WriteInt32(slot + (int)so, stat);
+        IL2CPP.il2cpp_gc_wbarrier_set_field(items, slot + (int)eo, effect);
+        return true;
     }
 }

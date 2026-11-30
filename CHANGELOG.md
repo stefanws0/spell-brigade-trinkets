@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14
+- Giant Cap and Mana Spring no longer throw the game's "Sequence contains no matching element" error. The read-back in 0.1.13 showed why: adding to the game's list of buff effects through the interop stored a pointer instead of the entry (stat came back as -1571616592, no effect). The entries are now written in place with the game's real layout, and the broken entries from older builds are repaired.
+- Self-test checks that every wizard's buff-effect list really holds Size and XPGain entries.
+
 ## 0.1.13
 - Trinkets are half the potion bottle's size (self-test measured the bottle at 1.16 units, so about 0.58), which is half of what Stefan saw.
 - Giant Cap and Mana Spring still logged the game's "Sequence contains no matching element" error: the buff-effect entries are now added to every effect player including inactive ones and the prefab, and read back into the log.

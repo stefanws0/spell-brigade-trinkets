@@ -69,6 +69,9 @@ internal static class KitSelfTest
     {
         foreach (var kind in new[] { TrinketKind.SwiftFeather, TrinketKind.GiantCap, TrinketKind.ManaSpring })
             Check(HostDirector.TestTake(kind), $"picked up {Trinkets.Of(kind).Name}");
+        var (players, covered) = EffectBindings.Coverage();
+        Check(players > 0 && covered == players,
+            $"{covered} of {players} wizard buff-effect lists hold real Size and XPGain entries (else Giant Cap / Mana Spring throw)");
         yield return 1.2f; // icons placed, banner showing
         Capture("buff-icons-banner");
         yield return 2.5f; // banner gone
