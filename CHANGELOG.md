@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.9
+- Test Kit self-test steps (only when the Test Kit's self-test is armed): trinket size against the game's potion/magnet, all seven on the ground, and the buff icons above the HP bar with a counting-down badge.
+
 ## 0.1.8
 - The seconds counter is drawn with the mod's own digit images now, so it can't come out garbled whatever the game font holds.
 - Measuring the game's potion/magnet ignores flat ground pieces (shadows, glow discs) and takes a few samples, so a potion that is still popping in can't make trinkets too small.

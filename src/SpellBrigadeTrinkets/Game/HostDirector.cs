@@ -180,6 +180,23 @@ internal static class HostDirector
         Spawn(at, Trinkets.All[_cycle++ % Trinkets.All.Length].Kind, "Ctrl+T");
     }
 
+    /// <summary>Self-test: the local wizard picks up the lying trinket of this kind, as if walking over it.</summary>
+    public static bool TestTake(TrinketKind kind)
+    {
+        var local = Players.Local;
+        if (!Active || local == null) return false;
+        foreach (var kv in Orbs)
+        {
+            if (kv.Value.Info.Kind != kind) continue;
+            Orbs.Remove(kv.Key);
+            _dirty = true;
+            Take(kv.Value.Info, local.Client, Time.time);
+            return true;
+        }
+
+        return false;
+    }
+
     private static void Expire(float now)
     {
         float life = ModConfig.OrbLifetime.Value;

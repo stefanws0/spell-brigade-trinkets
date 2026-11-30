@@ -48,6 +48,20 @@ internal static class OrbRenderer
     private static readonly List<Flash> Flashes = new();
     private static GameObject? _root;
 
+    /// <summary>Self-test: lying trinkets drawn right now, and how many of them as 3D models.</summary>
+    public static (int Shown, int Models) Census()
+    {
+        int shown = 0, models = 0;
+        foreach (var v in Views.Values)
+        {
+            if (v.Root == null || !v.Root.activeSelf) continue;
+            shown++;
+            if (v.Model != null) models++;
+        }
+
+        return (shown, models);
+    }
+
     public static void Clear()
     {
         foreach (var v in Views.Values)

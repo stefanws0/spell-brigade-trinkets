@@ -34,6 +34,17 @@ internal static class HudPlacer
 
     public static Rect? Bar => _bar;
 
+    /// <summary>Where the icon row went last (screen pixels), for the self-test.</summary>
+    public static Rect? LastRow { get; private set; }
+
+    /// <summary>Self-test: the first HUD piece (name, box) overlapping a rect, or null.</summary>
+    public static (string Name, Rect Box)? Overlapping(Rect r)
+    {
+        foreach (var b in Boxes)
+            if (b.R.Overlaps(r)) return (b.Name, b.R);
+        return null;
+    }
+
     private static PlayerHealthDisplay? _health;
     private static float _nextHealthLookup;
     private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> Corners = new(4);
@@ -231,6 +242,7 @@ internal static class HudPlacer
 
     private static Vector2 Report(Rect at, string where)
     {
+        LastRow = at;
         var spot = where + (_bar == null ? " (bar not found, fallback)" : "");
         if (spot != _lastSpot)
         {

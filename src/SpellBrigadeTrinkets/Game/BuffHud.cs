@@ -49,6 +49,16 @@ internal static class BuffHud
     private static TMP_FontAsset? _font;
     private static float _nextFontTry;
 
+    /// <summary>Self-test: the counters on screen right now (trinket, digits shown, seconds left).</summary>
+    public static List<(TrinketKind Kind, string Shown, float Left)> Counters()
+    {
+        var list = new List<(TrinketKind, string, float)>();
+        float t = Time.time;
+        for (int i = 0; i < Math.Min(Mine.Count, Slots.Count); i++)
+            if (Slots[i].Root.activeSelf) list.Add((Mine[i].Kind, Slots[i].Shown, Mine[i].End - t));
+        return list;
+    }
+
     public static void Clear()
     {
         if (_root != null) _root.SetActive(false);

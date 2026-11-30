@@ -23,6 +23,8 @@ internal static class PickupScale
     /// <summary>Longest side (world units) a trinket should have.</summary>
     public static float Size => _measured > 0f ? _measured : Fallback;
 
+    public static bool Measured => _measured > 0f;
+
     public static void Update(float now)
     {
         // a few samples, keeping the largest: a potion that is still popping in (scaling up) reads too small
