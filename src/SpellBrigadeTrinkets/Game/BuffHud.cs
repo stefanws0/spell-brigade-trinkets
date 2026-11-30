@@ -21,6 +21,11 @@ internal static class BuffHud
     private const float IconSize = 64f;
     private const float Gap = 14f;
     private const float BannerSeconds = 2.6f;
+    private const float PunchSeconds = 0.25f;
+    private const float WarnSeconds = 3f;
+    private static readonly Dictionary<TrinketKind, float> Started = new();
+    private static readonly Dictionary<TrinketKind, float> StartedEnd = new();
+    private static readonly List<TrinketKind> Ended = new();
 
     private sealed class Slot
     {
@@ -33,6 +38,7 @@ internal static class BuffHud
         public Image Ones = null!;
         public TrinketKind Kind = (TrinketKind)(-1);
         public string Shown = "";
+
     }
 
     private static GameObject? _root;
@@ -118,8 +124,27 @@ internal static class BuffHud
             var dim = color * 0.35f;
             dim.a = 0.8f;
             slot.Track.color = dim;
-            // Blink the icon during the last 2 seconds.
-            float a = left < 2f ? 0.55f + 0.45f * Mathf.Cos(left * Mathf.PI * 4f) : 1f;
+            // Arrives with a punch (1.4 -> 1.0 in a quarter second); in the last 3 seconds it throbs and blinks,
+            // faster towards the end, so a buff never runs out unnoticed.
+            if (!Started.TryGetValue(b.Kind, out var since) || StartedEnd[b.Kind] < b.End - 0.5f)
+            {
+                // new buff, or the same trinket picked up again (its end moved later): punch again
+                Started[b.Kind] = since = now;
+                StartedEnd[b.Kind] = b.End;
+            }
+
+            float age = now - since;
+            float punch = age < PunchSeconds ? 1f + 0.4f * Mathf.Pow(1f - age / PunchSeconds, 2f) : 1f;
+            float a = 1f;
+            if (left < WarnSeconds)
+            {
+                float speed = Mathf.Lerp(10f, 4f, left / WarnSeconds);
+                float beat = 0.5f + 0.5f * Mathf.Cos((WarnSeconds - left) * speed);
+                punch *= 1f + 0.1f * beat;
+                a = 0.45f + 0.55f * beat;
+            }
+
+            slot.Root.transform.localScale = Vector3.one * punch;
             slot.Icon.color = new Color(1f, 1f, 1f, a);
             var text = Mathf.Clamp(Mathf.CeilToInt(left), 0, 99).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (slot.Shown != text)
@@ -129,6 +154,19 @@ internal static class BuffHud
             }
 
             if (!slot.Root.activeSelf) slot.Root.SetActive(true);
+        }
+
+        Ended.Clear();
+        foreach (var k in Started.Keys)
+        {
+            bool live = false;
+            foreach (var m in Mine) live |= m.Kind == k;
+            if (!live) Ended.Add(k);
+        }
+        foreach (var k in Ended)
+        {
+            Started.Remove(k);
+            StartedEnd.Remove(k);
         }
 
         Banner(now);

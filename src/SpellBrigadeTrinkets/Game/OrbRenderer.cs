@@ -36,6 +36,10 @@ internal static class OrbRenderer
 
         // no model, but a painted picture instead of the plain orb
         public bool Art;
+
+        // lying flat on the ground under it, like the game's potion: a soft shadow and a slowly turning ring
+        public SpriteRenderer? Shadow;
+        public SpriteRenderer? GroundRing;
     }
 
     private sealed class Flash
@@ -44,6 +48,10 @@ internal static class OrbRenderer
         public Color Color;
         public float Start;
         public SpriteRenderer? Renderer;
+
+        // a ring in the trinket's colour that shoots outward on the ground
+        public SpriteRenderer? Ring;
+        public float GroundY;
     }
 
     private static readonly Dictionary<int, View> Views = new();
@@ -71,10 +79,15 @@ internal static class OrbRenderer
         {
             DropModel(v);
             if (v.Root != null) UObject.Destroy(v.Root);
+            if (v.Shadow != null) UObject.Destroy(v.Shadow.gameObject);
+            if (v.GroundRing != null) UObject.Destroy(v.GroundRing.gameObject);
         }
         Views.Clear();
         foreach (var f in Flashes)
+        {
             if (f.Renderer != null) UObject.Destroy(f.Renderer.gameObject);
+            if (f.Ring != null) UObject.Destroy(f.Ring.gameObject);
+        }
         Flashes.Clear();
     }
 
@@ -82,7 +95,8 @@ internal static class OrbRenderer
     public static void Burst(int id, TrinketKind kind)
     {
         if (!Views.TryGetValue(id, out var v) || v.Root == null) return;
-        Flashes.Add(new Flash { Position = v.Root.transform.position, Color = Art.ColorOf(kind), Start = Time.unscaledTime });
+        var ground = v.Shadow != null ? v.Shadow.transform.position.y : v.Root.transform.position.y;
+        Flashes.Add(new Flash { Position = v.Root.transform.position, Color = Art.ColorOf(kind), Start = Time.unscaledTime, GroundY = ground });
     }
 
     public static void Render(float now)
@@ -151,6 +165,7 @@ internal static class OrbRenderer
                     v.Icon.color = new Color(1f, 1f, 1f, alpha);
                 }
                 if (!v.Root.activeSelf) v.Root.SetActive(true);
+                Ground(v, new Vector3(o.Info.X, o.Info.Y, o.Info.Z), size * Mathf.Max(0.01f, pop), bob, color, alpha, now, phase);
                 if (alpha > 0.05f) LootBeamsLink.Show(kv.Key, new Vector3(o.Info.X, o.Info.Y, o.Info.Z), color, now);
             }
             catch (Exception ex)
@@ -166,6 +181,8 @@ internal static class OrbRenderer
         {
             var v = Views[id];
             DropModel(v);
+            if (v.Shadow != null) UObject.Destroy(v.Shadow.gameObject);
+            if (v.GroundRing != null) UObject.Destroy(v.GroundRing.gameObject);
             if (v.Root != null) UObject.Destroy(v.Root);
             Views.Remove(id);
         }
@@ -182,6 +199,7 @@ internal static class OrbRenderer
             if (t >= 1f)
             {
                 if (f.Renderer != null) UObject.Destroy(f.Renderer.gameObject);
+                if (f.Ring != null) UObject.Destroy(f.Ring.gameObject);
                 Flashes.RemoveAt(i);
                 continue;
             }
@@ -195,6 +213,26 @@ internal static class OrbRenderer
                 f.Renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 f.Renderer.sortingOrder = 3;
             }
+
+            if (f.Ring == null)
+            {
+                var go = new GameObject("TrinketPickupRing");
+                go.transform.SetParent(_root!.transform, false);
+                f.Ring = go.AddComponent<SpriteRenderer>();
+                f.Ring.sprite = Art.Get("ring");
+                f.Ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                f.Ring.sortingOrder = 3;
+            }
+
+            // the ring races outward over the ground, fast then slowing, thinning out as it goes
+            float e = 1f - (1f - t) * (1f - t);
+            var rt = f.Ring.transform;
+            rt.position = new Vector3(f.Position.x, f.GroundY + 0.05f, f.Position.z);
+            rt.rotation = Quaternion.Euler(90f, 0f, 0f);
+            rt.localScale = Vector3.one * (0.6f + 3.4f * e);
+            var rc = Color.Lerp(f.Color, Color.white, 0.3f * (1f - t));
+            rc.a = 0.9f * (1f - t);
+            f.Ring.color = rc;
 
             var tr = f.Renderer.transform;
             tr.position = f.Position;
@@ -285,6 +323,40 @@ internal static class OrbRenderer
         if (cam != null && v.Sorter != null && v.Mesh != null)
             v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward));
         if (v.Material != null && v.Material.HasProperty("_Color")) v.Material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
+    }
+
+    /// <summary>Shadow and ring on the ground under a lying trinket; the shadow shrinks a little as it bobs up.</summary>
+    private static void Ground(View v, Vector3 ground, float size, float bob, Color color, float alpha, float now, float phase)
+    {
+        if (v.Shadow == null) v.Shadow = Flat("TrinketShadow", "glow", -1);
+        if (v.GroundRing == null) v.GroundRing = Flat("TrinketGroundRing", "groundring", 0);
+        var p = ground + new Vector3(0f, 0.03f, 0f);
+        float lift = Mathf.Clamp01(bob / Mathf.Max(0.01f, 0.15f * size));
+        var st = v.Shadow.transform;
+        st.position = p;
+        st.localScale = Vector3.one * (size * (1.25f - 0.12f * lift));
+        v.Shadow.color = new Color(0f, 0f, 0f, 0.5f * alpha);
+
+        var rt = v.GroundRing.transform;
+        rt.position = p + new Vector3(0f, 0.01f, 0f);
+        rt.rotation = Quaternion.Euler(90f, now * 25f + phase * 30f, 0f);
+        rt.localScale = Vector3.one * (size * (1.45f + 0.08f * Mathf.Sin(now * 2.4f + phase)));
+        var c = color;
+        c.a = (0.55f + 0.15f * Mathf.Sin(now * 2.4f + phase)) * alpha;
+        v.GroundRing.color = c;
+    }
+
+    private static SpriteRenderer Flat(string name, string sprite, int order)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(_root!.transform, false);
+        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = Art.Get(sprite, sprite == "groundring" ? 256f : 128f); // 1 unit across at scale 1
+        sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        sr.receiveShadows = false;
+        sr.sortingOrder = order;
+        return sr;
     }
 
     private static SpriteRenderer Layer(GameObject parent, string name, string sprite, int order, float z)

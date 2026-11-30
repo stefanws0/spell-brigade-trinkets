@@ -79,7 +79,9 @@ internal static class KitSelfTest
         var (players, covered) = EffectBindings.Coverage();
         Check(players > 0 && covered == players,
             $"{covered} of {players} wizard buff-effect lists hold real Size and XPGain entries (else Giant Cap / Mana Spring throw)");
-        yield return 1.2f; // icons placed, banner showing
+        yield return 0.15f; // ring burst on the ground, icons punching in, ring at the wizard's feet
+        Capture("pickup-burst");
+        yield return 1.05f; // icons placed
         Capture("buff-icons-banner");
         Check(!BuffHud.BannerShown, "no pickup text (like '+25 gold') on screen");
         yield return 2.5f; // banner gone
@@ -113,6 +115,11 @@ internal static class KitSelfTest
             bool down = before.Shown != null && int.TryParse(c.Shown, out var now) && int.TryParse(before.Shown, out var was) && now < was;
             Check(down, $"{c.Kind} counted down {before.Shown} -> {c.Shown}");
         }
+
+        yield return 2f; // Swift Feather in its last seconds: its icon throbs and blinks
+        var ending = BuffHud.Counters().FirstOrDefault(c => c.Kind == TrinketKind.SwiftFeather);
+        Mark(FormattableString.Invariant($"Swift Feather has {ending.Left:0.0} s left"));
+        Capture("buff-expiring");
     }
 
     private static string Fmt(Rect? r) => r == null

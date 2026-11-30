@@ -15,6 +15,7 @@ internal static class WizardGlow
     private const float TurnSeconds = 0.9f;
 
     private static readonly Dictionary<ulong, SpriteRenderer> Glows = new();
+    private static readonly Dictionary<ulong, SpriteRenderer> Rings = new();
     private static readonly Dictionary<ulong, List<ShownBuff>> ByClient = new();
     private static readonly List<ulong> Unused = new();
     private static GameObject? _root;
@@ -24,6 +25,9 @@ internal static class WizardGlow
         foreach (var g in Glows.Values)
             if (g != null) UObject.Destroy(g.gameObject);
         Glows.Clear();
+        foreach (var g in Rings.Values)
+            if (g != null) UObject.Destroy(g.gameObject);
+        Rings.Clear();
     }
 
     public static void Render(float now)
@@ -51,6 +55,8 @@ internal static class WizardGlow
         {
             if (Glows[c] != null) UObject.Destroy(Glows[c].gameObject);
             Glows.Remove(c);
+            if (Rings.TryGetValue(c, out var r) && r != null) UObject.Destroy(r.gameObject);
+            Rings.Remove(c);
         }
 
         foreach (var kv in ByClient)
@@ -76,10 +82,25 @@ internal static class WizardGlow
             tr.position = player.Body.position + new Vector3(0f, 0.08f, 0f);
             tr.rotation = Quaternion.Euler(90f, 0f, 0f);
             tr.localScale = Vector3.one * (2.6f + 0.15f * Mathf.Sin(now * 2f));
+
+            // a crisp ring in the buff's colour turning round the wizard's feet, so the buff reads in a crowd
+            if (!Rings.TryGetValue(kv.Key, out var ring) || ring == null)
+            {
+                ring = Create("groundring");
+                Rings[kv.Key] = ring;
+            }
+
+            var rc = color;
+            rc.a = 0.85f * fade * pulse;
+            ring.color = rc;
+            var rt = ring.transform;
+            rt.position = player.Body.position + new Vector3(0f, 0.1f, 0f);
+            rt.rotation = Quaternion.Euler(90f, now * 60f, 0f);
+            rt.localScale = Vector3.one * (1.7f + 0.06f * Mathf.Sin(now * 4f));
         }
     }
 
-    private static SpriteRenderer Create()
+    private static SpriteRenderer Create(string sprite = "glow")
     {
         if (_root == null)
         {
@@ -90,7 +111,7 @@ internal static class WizardGlow
         var go = new GameObject("WizardGlow");
         go.transform.SetParent(_root.transform, false);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = Art.Get("glow");
+        sr.sprite = Art.Get(sprite, sprite == "groundring" ? 256f : 128f);
         sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         sr.receiveShadows = false;
         return sr;

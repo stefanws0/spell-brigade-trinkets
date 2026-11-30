@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.18
+- Pickup moment: a ring in the trinket's colour races out over the ground with the flash, and the buff icon punches in (1.4 to 1.0).
+- Running out: in its last 3 seconds a buff icon throbs and blinks, faster towards the end.
+- While a buff runs, a turning ring in its colour circles the wizard's feet (on top of the soft glow), so it reads in a crowd.
+- On the ground every trinket has a soft shadow and a slowly turning ring in its colour, like the game's potion.
+- Pairs with Loot Beams 0.3.1: slimmer, dimmer beams on trinkets that clear away within 6 units.
+
 ## 0.1.17
 - Self-test only: the "all seven on the ground" step counts just the trinkets it dropped, so natural drops in an all-mods round no longer fail it.
 
