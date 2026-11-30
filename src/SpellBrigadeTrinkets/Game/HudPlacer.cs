@@ -197,8 +197,10 @@ internal static class HudPlacer
         // the bar. Slides further right past anything in the way.
         if (right)
         {
+            // level with the bar, but never lower than the bar's own bottom edge: below it runs the game's thin
+            // XP line along the screen bottom, which the counters sat on in self-test round 7
             float cy = bar.center.y - rowH / 2f;
-            float yb = Mathf.Max(2f * px, cy);
+            float yb = Mathf.Max(bar.yMin - 4f * px, cy);
             float x = bar.xMax + gap;
             for (int i = 0; i < 40 && x + rowW <= sw - 4f * px; i++)
             {

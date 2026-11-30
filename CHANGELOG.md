@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.16
+- Buff icons beside the HP bar tip no longer hang down onto the thin XP line at the bottom of the screen: their bottom lines up with the bar's bottom.
+
 ## 0.1.15
 - Buff icons sit right after the HP bar's right tip, level with the bar (where Stefan's arrow pointed).
 - Buff icons use painted art rendered from each trinket's own model; the Ward Charm got a painted shield picture, also used on the ground until it has a model.
