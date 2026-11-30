@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+*.user
+!GamePaths.props.user.example
+.vs/
+.idea/
+interop/
+
+# compile-check cache (downloaded BepInEx DLLs, built stubs)
+tools/compile-check/.cache/

@@ -1,0 +1,98 @@
+namespace SpellBrigadeTrinkets;
+
+using System.Collections.Generic;
+using BepInEx.Configuration;
+using SpellBrigadeTrinkets.Core;
+
+/// <summary>BepInEx/config/com.stefanws0.spellbrigadetrinkets.cfg. Only the host's spawn and strength settings count in co-op.</summary>
+internal static class ModConfig
+{
+    public static ConfigEntry<bool> Enabled = null!;
+    public static ConfigEntry<float> EliteDropChance = null!;
+    public static ConfigEntry<float> MapSpawnSeconds = null!;
+    public static ConfigEntry<float> FirstMapSpawnSeconds = null!;
+    public static ConfigEntry<int> MaxOnGround = null!;
+    public static ConfigEntry<float> OrbLifetime = null!;
+    public static ConfigEntry<float> PickupRadius = null!;
+    public static ConfigEntry<float> MaxBuffSeconds = null!;
+    public static ConfigEntry<float> OrbSize = null!;
+    public static ConfigEntry<float> OrbHeight = null!;
+    public static ConfigEntry<bool> ShowHud = null!;
+    public static ConfigEntry<float> HudScale = null!;
+    public static ConfigEntry<float> HudBottom = null!;
+    public static ConfigEntry<bool> WizardGlow = null!;
+    public static ConfigEntry<bool> LogEffects = null!;
+    public static ConfigEntry<bool> TestHotkeys = null!;
+
+    private static readonly Dictionary<TrinketKind, (ConfigEntry<float> Strength, ConfigEntry<float> Seconds, ConfigEntry<float> Weight,
+        ConfigEntry<string> Color)> Items = new();
+
+    public static void Init(ConfigFile cfg)
+    {
+        Enabled = cfg.Bind("General", "Enabled", true, "Trinkets drop from elites and appear on the map. Host setting in co-op.");
+
+        EliteDropChance = cfg.Bind("Spawning", "EliteDropChance", 0.25f,
+            new ConfigDescription("Chance (0-1) that a killed elite drops a trinket.", new AcceptableValueRange<float>(0f, 1f)));
+        MapSpawnSeconds = cfg.Bind("Spawning", "MapSpawnSeconds", 75f,
+            new ConfigDescription("Seconds between trinkets appearing somewhere on the map. 0 = never.", new AcceptableValueRange<float>(0f, 600f)));
+        FirstMapSpawnSeconds = cfg.Bind("Spawning", "FirstMapSpawnSeconds", 45f,
+            new ConfigDescription("Seconds into a mission before the first map trinket.", new AcceptableValueRange<float>(0f, 600f)));
+        MaxOnGround = cfg.Bind("Spawning", "MaxOnGround", 3,
+            new ConfigDescription("At most this many trinkets lying around; no new map trinket while there are this many.",
+                new AcceptableValueRange<int>(1, 20)));
+        OrbLifetime = cfg.Bind("Spawning", "Lifetime", 90f,
+            new ConfigDescription("Seconds a trinket stays on the ground before it fades away (it blinks for the last 5). 0 = forever.",
+                new AcceptableValueRange<float>(0f, 900f)));
+        PickupRadius = cfg.Bind("Spawning", "PickupRadius", 1.6f,
+            new ConfigDescription("How close (world units) a wizard has to walk to pick a trinket up.", new AcceptableValueRange<float>(0.5f, 6f)));
+        MaxBuffSeconds = cfg.Bind("Buffs", "MaxSeconds", 30f,
+            new ConfigDescription("Picking up a buff you already have adds its time, up to this many seconds left.",
+                new AcceptableValueRange<float>(5f, 300f)));
+
+        Item(cfg, TrinketKind.SwiftFeather, 40f, "Percent move speed.", 10f, 10f);
+        Item(cfg, TrinketKind.HasteRune, 50f, "Percent cast speed.", 12f, 10f);
+        Item(cfg, TrinketKind.GiantCap, 50f, "Percent spell size.", 15f, 10f);
+        Item(cfg, TrinketKind.WardCharm, 0f, "Unused (the Ward makes you untouchable).", 5f, 8f);
+        Item(cfg, TrinketKind.ManaSpring, 100f, "Percent extra mana (XP) for every wizard.", 20f, 8f);
+        Item(cfg, TrinketKind.LuckyClover, 1f, "Extra rerolls, kept for the rest of the mission.", 0f, 5f);
+        Item(cfg, TrinketKind.GoldPouch, 25f, "Gold for every wizard, added straight away.", 0f, 5f);
+
+        OrbSize = cfg.Bind("Look", "OrbSize", 1f,
+            new ConfigDescription("Size of a trinket orb on the ground, in world units.", new AcceptableValueRange<float>(0.3f, 4f)));
+        OrbHeight = cfg.Bind("Look", "OrbHeight", 1f,
+            new ConfigDescription("How high above the ground the orb floats.", new AcceptableValueRange<float>(0f, 4f)));
+        ShowHud = cfg.Bind("Look", "ShowHud", true, "Icons with a timer ring for your active trinket buffs, plus a short banner on pickup.");
+        HudScale = cfg.Bind("Look", "HudScale", 1f,
+            new ConfigDescription("Size of the buff icons.", new AcceptableValueRange<float>(0.5f, 3f)));
+        HudBottom = cfg.Bind("Look", "HudBottom", 150f,
+            new ConfigDescription("Distance of the buff icons from the bottom of the screen (pixels at 1080p).",
+                new AcceptableValueRange<float>(0f, 1000f)));
+        WizardGlow = cfg.Bind("Look", "WizardGlow", true, "A soft glow in the buff's colour under every buffed wizard (yours and your teammates').");
+
+        LogEffects = cfg.Bind("Debug", "LogEffects", true, "Write a log line for every spawn, pickup and buff.");
+        TestHotkeys = cfg.Bind("Debug", "TestHotkeys", false,
+            "For testing, as host inside a mission: Ctrl+T drops the next trinket next to your wizard, Ctrl+Shift+T drops all seven.");
+    }
+
+    private static void Item(ConfigFile cfg, TrinketKind kind, float strength, string strengthText, float seconds, float weight)
+    {
+        var def = Trinkets.Of(kind);
+        var section = def.Name.Replace(" ", "");
+        var s = cfg.Bind(section, "Strength", strength, strengthText);
+        var t = cfg.Bind(section, "Seconds", seconds,
+            new ConfigDescription(def.IsTimed ? "How long it lasts." : "Unused (this one lasts the whole mission).",
+                new AcceptableValueRange<float>(0f, 300f)));
+        var w = cfg.Bind(section, "Weight", weight,
+            new ConfigDescription("How often it drops compared to the others. 0 = never.", new AcceptableValueRange<float>(0f, 100f)));
+        var c = cfg.Bind(section, "Color", def.Color, "Orb colour, as #RRGGBB.");
+        Items[kind] = (s, t, w, c);
+    }
+
+    public static TrinketTuning Tuning(TrinketKind kind)
+    {
+        var e = Items[kind];
+        return new TrinketTuning { Strength = e.Strength.Value, Seconds = e.Seconds.Value, Weight = e.Weight.Value };
+    }
+
+    public static string ColorText(TrinketKind kind) => Items[kind].Color.Value;
+}

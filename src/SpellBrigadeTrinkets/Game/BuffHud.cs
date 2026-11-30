@@ -1,0 +1,270 @@
+namespace SpellBrigadeTrinkets.Game;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SpellBrigadeTrinkets.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using UObject = UnityEngine.Object;
+
+/// <summary>
+/// The mod's own screen-space canvas: a row of icons for your active trinket buffs, bottom centre above the spell bar,
+/// each with a ring that empties as the buff runs out and the seconds left; plus a short banner when you (or a
+/// teammate, for team trinkets) pick one up. Text uses the font most of the game's own text uses (as Coop Pause does).
+/// </summary>
+internal static class BuffHud
+{
+    private const int UiLayer = 5;
+    private const int SortingOrder = 2000;
+    private const float IconSize = 64f;
+    private const float Gap = 14f;
+    private const float BannerSeconds = 2.6f;
+
+    private sealed class Slot
+    {
+        public GameObject Root = null!;
+        public Image Back = null!;
+        public Image Track = null!;
+        public Image Ring = null!;
+        public Image Icon = null!;
+        public TextMeshProUGUI Seconds = null!;
+        public TrinketKind Kind = (TrinketKind)(-1);
+        public string Shown = "";
+    }
+
+    private static GameObject? _root;
+    private static RectTransform? _row;
+    private static TextMeshProUGUI? _banner;
+    private static readonly List<Slot> Slots = new();
+    private static readonly List<ShownBuff> Mine = new();
+    private static float _bannerStart = -10f;
+    private static Color _bannerColor = Color.white;
+    private static TMP_FontAsset? _font;
+    private static float _nextFontTry;
+
+    public static void Clear()
+    {
+        if (_root != null) _root.SetActive(false);
+    }
+
+    public static void Render(float now)
+    {
+        var local = Players.Local;
+        if (!ModConfig.ShowHud.Value || local == null)
+        {
+            if (_root != null && _root.activeSelf) _root.SetActive(false);
+            ClientView.Banners.Clear();
+            return;
+        }
+
+        if (!Ensure(now)) return;
+        if (!_root!.activeSelf) _root.SetActive(true);
+        if (_font == null && now >= _nextFontTry) TryGameFont(now);
+
+        float scale = ModConfig.HudScale.Value;
+        _row!.anchoredPosition = new Vector2(0f, ModConfig.HudBottom.Value);
+        _row.localScale = Vector3.one * scale;
+
+        Mine.Clear();
+        float t = Time.time;
+        foreach (var b in ClientView.Buffs)
+            if (b.Client == local.Client && b.End > t) Mine.Add(b);
+        Mine.Sort((a, b) => ((int)a.Kind).CompareTo((int)b.Kind));
+
+        float width = Mine.Count * IconSize + Math.Max(0, Mine.Count - 1) * Gap;
+        for (int i = 0; i < Math.Max(Mine.Count, Slots.Count); i++)
+        {
+            if (i >= Mine.Count)
+            {
+                if (Slots[i].Root.activeSelf) Slots[i].Root.SetActive(false);
+                continue;
+            }
+
+            var slot = i < Slots.Count ? Slots[i] : NewSlot();
+            var b = Mine[i];
+            var color = Art.ColorOf(b.Kind);
+            if (slot.Kind != b.Kind)
+            {
+                slot.Kind = b.Kind;
+                slot.Icon.sprite = Art.Get(Trinkets.Of(b.Kind).Icon);
+            }
+
+            var rt = slot.Root.GetComponent<RectTransform>();
+            rt.anchoredPosition = new Vector2(-width / 2f + IconSize / 2f + i * (IconSize + Gap), 0f);
+            float left = b.End - t;
+            slot.Ring.fillAmount = TrinketRules.Fraction(t, b.End, b.Full);
+            slot.Ring.color = color;
+            var dim = color * 0.35f;
+            dim.a = 0.8f;
+            slot.Track.color = dim;
+            // Blink the icon during the last 2 seconds.
+            float a = left < 2f ? 0.55f + 0.45f * Mathf.Cos(left * Mathf.PI * 4f) : 1f;
+            slot.Icon.color = new Color(1f, 1f, 1f, a);
+            var text = Mathf.CeilToInt(left).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (slot.Shown != text)
+            {
+                slot.Shown = text;
+                slot.Seconds.text = text;
+            }
+
+            if (!slot.Root.activeSelf) slot.Root.SetActive(true);
+        }
+
+        Banner(now);
+    }
+
+    private static void Banner(float now)
+    {
+        if (ClientView.Banners.Count > 0 && now - _bannerStart > 0.8f)
+        {
+            var (kind, text) = ClientView.Banners.Dequeue();
+            _banner!.text = text;
+            _bannerColor = Color.Lerp(Art.ColorOf(kind), Color.white, 0.35f);
+            _bannerStart = now;
+        }
+
+        float age = now - _bannerStart;
+        if (age > BannerSeconds)
+        {
+            if (_banner!.enabled) _banner.enabled = false;
+            return;
+        }
+
+        if (!_banner!.enabled) _banner.enabled = true;
+        float a = Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01((BannerSeconds - age) / 0.6f);
+        var c = _bannerColor;
+        c.a = a;
+        _banner.color = c;
+        _banner.rectTransform.anchoredPosition = new Vector2(0f, IconSize * 0.5f + 34f + 10f * Mathf.Clamp01(age / 0.3f));
+    }
+
+    private static bool Ensure(float now)
+    {
+        if (_root != null) return true;
+        try
+        {
+            ModLog.Step("BuffHud: creating the canvas");
+            _root = new GameObject("SpellBrigadeTrinkets.Hud");
+            _root.layer = UiLayer;
+            UObject.DontDestroyOnLoad(_root);
+            var canvas = _root.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = SortingOrder;
+            var scaler = _root.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
+
+            var rowGo = new GameObject("Row");
+            rowGo.layer = UiLayer;
+            rowGo.transform.SetParent(_root.transform, false);
+            _row = rowGo.AddComponent<RectTransform>();
+            _row.anchorMin = _row.anchorMax = new Vector2(0.5f, 0f);
+            _row.pivot = new Vector2(0.5f, 0.5f);
+            _row.sizeDelta = new Vector2(10f, IconSize);
+
+            _banner = NewText(_row, "Banner", 30f);
+            _banner.rectTransform.sizeDelta = new Vector2(900f, 44f);
+            _banner.enabled = false;
+            TryGameFont(now);
+            ModLog.Step("BuffHud: canvas created");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ModLog.ErrorThrottled("hud", ex, now, 60f);
+            if (_root != null) UObject.Destroy(_root);
+            _root = null;
+            return false;
+        }
+    }
+
+    private static Slot NewSlot()
+    {
+        var go = new GameObject("Buff" + Slots.Count);
+        go.layer = UiLayer;
+        go.transform.SetParent(_row!, false);
+        var rt = go.AddComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(IconSize, IconSize);
+        var s = new Slot { Root = go };
+        s.Back = NewImage(go, "Back", "disc", IconSize * 0.92f);
+        s.Back.color = new Color(0.08f, 0.07f, 0.12f, 0.8f);
+        s.Track = NewImage(go, "Track", "ring", IconSize);
+        s.Ring = NewImage(go, "Ring", "ring", IconSize);
+        s.Ring.type = Image.Type.Filled;
+        s.Ring.fillMethod = Image.FillMethod.Radial360;
+        s.Ring.fillOrigin = (int)Image.Origin360.Top;
+        s.Ring.fillClockwise = false;
+        s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.62f);
+        s.Seconds = NewText(rt, "Seconds", 22f);
+        s.Seconds.rectTransform.sizeDelta = new Vector2(IconSize, 26f);
+        s.Seconds.rectTransform.anchoredPosition = new Vector2(0f, -IconSize * 0.5f - 12f);
+        if (_font != null) s.Seconds.font = _font;
+        Slots.Add(s);
+        return s;
+    }
+
+    private static Image NewImage(GameObject parent, string name, string sprite, float size)
+    {
+        var go = new GameObject(name);
+        go.layer = UiLayer;
+        go.transform.SetParent(parent.transform, false);
+        var img = go.AddComponent<Image>();
+        img.sprite = Art.Get(sprite, 100f);
+        img.raycastTarget = false;
+        img.preserveAspect = true;
+        img.rectTransform.sizeDelta = new Vector2(size, size);
+        return img;
+    }
+
+    private static TextMeshProUGUI NewText(RectTransform parent, string name, float size)
+    {
+        var go = new GameObject(name);
+        go.layer = UiLayer;
+        go.transform.SetParent(parent, false);
+        var t = go.AddComponent<TextMeshProUGUI>();
+        t.fontSize = size;
+        t.color = Color.white;
+        t.alignment = TextAlignmentOptions.Center;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.overflowMode = TextOverflowModes.Overflow;
+        t.richText = false;
+        t.raycastTarget = false;
+        t.outlineWidth = 0.2f;
+        t.outlineColor = new Color32(0, 0, 0, 255);
+        return t;
+    }
+
+    /// <summary>The font most active TextMeshPro texts use right now.</summary>
+    private static void TryGameFont(float now)
+    {
+        _nextFontTry = now + 2f;
+        try
+        {
+            var texts = UObject.FindObjectsOfType<TextMeshProUGUI>();
+            var counts = new Dictionary<IntPtr, (TMP_FontAsset font, int n)>();
+            foreach (var t in texts)
+            {
+                if (t == null || !t.isActiveAndEnabled || t == _banner) continue;
+                if (Slots.Any(s => s.Seconds == t)) continue;
+                var f = t.font;
+                if (f == null) continue;
+                counts.TryGetValue(f.Pointer, out var entry);
+                counts[f.Pointer] = (f, entry.n + 1);
+            }
+
+            if (counts.Count == 0) return;
+            _font = counts.Values.OrderByDescending(e => e.n).First().font;
+            if (_banner != null) _banner.font = _font;
+            foreach (var s in Slots) s.Seconds.font = _font;
+            ModLog.Info($"Trinket HUD uses the game's font '{_font.name}'.");
+        }
+        catch (Exception ex)
+        {
+            _nextFontTry = now + 30f;
+            ModLog.ErrorThrottled("font", ex, now, 60f);
+        }
+    }
+}
