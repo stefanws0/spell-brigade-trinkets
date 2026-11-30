@@ -121,8 +121,8 @@ internal static class BuffHud
             float left = b.End - t;
             slot.Ring.fillAmount = TrinketRules.Fraction(t, b.End, b.Full);
             slot.Ring.color = color;
-            var dim = color * 0.35f;
-            dim.a = 0.8f;
+            var dim = color * 0.3f;
+            dim.a = 0.55f;
             slot.Track.color = dim;
             // Arrives with a punch (1.4 -> 1.0 in a quarter second); in the last 3 seconds it throbs and blinks,
             // faster towards the end, so a buff never runs out unnoticed.
@@ -145,7 +145,9 @@ internal static class BuffHud
             }
 
             slot.Root.transform.localScale = Vector3.one * punch;
-            slot.Icon.color = new Color(1f, 1f, 1f, a);
+            var glyph = Color.Lerp(color, Color.white, 0.3f);
+            glyph.a = a;
+            slot.Icon.color = glyph;
             var text = Mathf.Clamp(Mathf.CeilToInt(left), 0, 99).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (slot.Shown != text)
             {
@@ -286,16 +288,17 @@ internal static class BuffHud
         var rt = go.AddComponent<RectTransform>();
         rt.sizeDelta = new Vector2(IconSize, IconSize);
         var s = new Slot { Root = go };
-        s.Back = NewImage(go, "Back", "disc", IconSize * 0.92f);
-        s.Back.color = new Color(0.08f, 0.07f, 0.12f, 0.8f);
-        s.Track = NewImage(go, "Track", "ring", IconSize);
-        s.Ring = NewImage(go, "Ring", "ring", IconSize);
+        // Styled like the game's own spell slots: a black disc, a thin glowing ring in the trinket colour (it empties
+        // as the buff runs out) and a single-colour glyph tinted the same colour (tools/make_buff_glyphs.py).
+        s.Back = NewImage(go, "Back", "disc", IconSize * 0.86f);
+        s.Back.color = new Color(0.02f, 0.02f, 0.03f, 0.96f);
+        s.Track = NewImage(go, "Track", "slotring", IconSize);
+        s.Ring = NewImage(go, "Ring", "slotring", IconSize);
         s.Ring.type = Image.Type.Filled;
         s.Ring.fillMethod = Image.FillMethod.Radial360;
         s.Ring.fillOrigin = (int)Image.Origin360.Top;
         s.Ring.fillClockwise = false;
-        // painted art rendered from the trinket's own model (tools/render_buff_icon_blender.py)
-        s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.74f);
+        s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.84f);
         // Seconds left in a small dark badge at the lower right, like the level number on the game's spell slots.
         // Drawn with the mod's own digit images (tools/make_digits.py): in 0.1.3-0.1.5 a TextMeshPro counter came out
         // as garbled glyphs once the countdown needed digits the game font's atlas didn't hold yet.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.21
+- Buff icons now follow the game's own spell slots: a black disc, a thin glowing ring in the trinket colour that empties as the buff runs out, and a single-colour painted glyph (feather, rune, mushroom, shield charm, spring, clover, pouch) tinted the same colour.
+
 ## 0.1.20
 - The Ward Charm is a 3D model now (Stefan's Meshy shield charm), spinning like the others, and its buff icon is rendered from that model.
 
