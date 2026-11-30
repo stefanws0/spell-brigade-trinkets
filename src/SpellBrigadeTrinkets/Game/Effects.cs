@@ -67,6 +67,7 @@ internal static class Effects
             }
             else if (Enum.TryParse<StatType>(def.Stat, out var stat))
             {
+                EffectBindings.Now(Time.unscaledTime);
                 ModLog.StepOnce("stat-buff", "Effects: first ApplyStatBuff");
                 applier.ApplyStatBuff(client, stat, tuning.Strength, seconds);
             }

@@ -28,6 +28,7 @@ public class TrinketsRunner : MonoBehaviour
             if (Players.Local == null && (ClientView.Orbs.Count > 0 || ClientView.Buffs.Count > 0)) ClientView.Clear();
             ClientView.Update();
         });
+        Step("bindings", now, () => EffectBindings.Update(now));
         Step("orbs", now, () => OrbRenderer.Render(now));
         Step("glow", now, () => WizardGlow.Render(now));
         Step("hud", now, () => BuffHud.Render(now));

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+- Fixed a game error when picking up a Giant Cap or Mana Spring. The game's buff effect had no entry for those stats, threw, and then never removed the buff, so it stayed for the rest of the mission. The mod now gives the game's buff effect player an entry for every stat trinkets use.
+
 ## 0.1.1
 - The buff icons no longer sit on top of the health and spell bar. They now go beside the game's health bar (right side by default, `Look.HudSide` to switch), and slide further out on their own when other HUD art is in that spot.
 - The pickup banner sits centred just above the bar.
