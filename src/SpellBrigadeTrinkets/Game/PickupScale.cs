@@ -12,7 +12,13 @@ using UObject = UnityEngine.Object;
 internal static class PickupScale
 {
     /// <summary>Longest side used before a real pickup has been measured.</summary>
-    private const float Fallback = 0.6f;
+    private const float Fallback = 0.45f;
+
+    /// <summary>
+    /// Trinket longest side relative to the potion's model. Stefan (30 Nov): "half the size would be fine" against
+    /// 0.1.10's 1.22 units; the potion bottle alone measures roughly 0.8, so 0.75 of it lands near 0.6 = half.
+    /// </summary>
+    private const float Relative = 0.75f;
 
     private const int Samples = 5;
 
@@ -21,7 +27,10 @@ internal static class PickupScale
     private static float _nextTry;
 
     /// <summary>Longest side (world units) a trinket should have.</summary>
-    public static float Size => _measured > 0f ? _measured : Fallback;
+    public static float Size => _measured > 0f ? _measured * Relative : Fallback;
+
+    /// <summary>The potion's/magnet's own longest side, as measured (0 = not yet).</summary>
+    public static float PickupLongest => Math.Max(0f, _measured);
 
     public static bool Measured => _measured > 0f;
 

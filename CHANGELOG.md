@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.12
+- Trinkets are about half the size Stefan saw (0.75 of the potion bottle's longest side, around 0.6 units instead of 1.22).
+
 ## 0.1.11
 - Trinket size now comes from the potion's (or magnet's) own model alone: 0.1.10 still added the potion's respawn ring, which made trinkets about 1.5x the bottle. Parts the game hasn't drawn yet are ignored instead of stretching the measurement.
 

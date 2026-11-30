@@ -45,9 +45,10 @@ internal static class KitSelfTest
         float until = Time.unscaledTime + 15f;
         yield return (Func<bool>)(() => PickupScale.Measured || Time.unscaledTime > until);
         yield return 7f;
-        Mark(FormattableString.Invariant($"trinket size (longest side) = {PickupScale.Size:0.00} units, measured from a game pickup: {PickupScale.Measured}"));
+        Mark(FormattableString.Invariant($"pickup model longest side = {PickupScale.PickupLongest:0.00}, trinket size = {PickupScale.Size:0.00} units"));
         Check(PickupScale.Measured, "the game's potion or magnet was measured");
-        Check(PickupScale.Size is > 0.15f and < 1.5f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is pickup-like (0.15-1.5)"));
+        Check(PickupScale.PickupLongest is > 0.2f and < 1.2f, FormattableString.Invariant($"pickup model {PickupScale.PickupLongest:0.00} is bottle-sized (0.2-1.2), no effect meshes"));
+        Check(PickupScale.Size is > 0.3f and < 0.8f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is about half of 0.1.10's 1.22 (0.3-0.8)"));
     }
 
     private static IEnumerator DropAll()
@@ -55,6 +56,9 @@ internal static class KitSelfTest
         HostDirector.SpawnTest(true);
         yield return 1.5f;
         Capture("all-seven-on-ground");
+        // a second shot later, still next to the kit's potion and magnet if they lie close by
+        yield return 2f;
+        Capture("all-seven-size-vs-potion");
         var (shown, models) = OrbRenderer.Census();
         Mark($"lying trinkets drawn: {shown}, as 3D models: {models}");
         Check(shown == 7, $"7 trinkets drawn ({shown})");
