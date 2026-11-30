@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+- Swift Feather and Haste Rune are now 3D models (made in Meshy) instead of orbs: they float facing the camera, sway gently, and keep a soft glow in their colour behind them. The other five stay orbs until their models are done. `Look.UseModels = false` brings the orbs back.
+- The HUD placement no longer uses a lookup that can fail in this game.
+
 ## 0.1.3
 - Buff icons now sit right next to the game's health bar, at its height. The position is measured from the game's own health bar (its exact screen rectangle, at any resolution, ultrawide included) instead of being guessed, the same way the Minimap measures the HUD.
 - Seconds left are shown as a small badge on the icon, like the level number on the spell slots.

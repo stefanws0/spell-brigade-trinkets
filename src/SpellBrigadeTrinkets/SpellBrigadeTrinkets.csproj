@@ -4,7 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>SpellBrigadeTrinkets</AssemblyName>
     <RootNamespace>SpellBrigadeTrinkets</RootNamespace>
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
     <!-- C# 10: newer versions emit extra compiler attributes that could clash with interop copies. -->
     <LangVersion>10</LangVersion>
     <!-- See CompilerAttributes.cs: the game's interop exposes a broken NullableAttribute. -->
@@ -38,6 +38,7 @@
   <ItemGroup>
     <!-- Item icons, drawn by tools/make_trinket_icons.py; loaded with ImageConversion.LoadImage at runtime. -->
     <EmbeddedResource Include="Assets\*.png" LogicalName="SpellBrigadeTrinkets.Assets.%(Filename).png" />
+    <EmbeddedResource Include="Assets\Models\*.obj;Assets\Models\*.png" LogicalName="SpellBrigadeTrinkets.Models.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="CheckGamePaths" BeforeTargets="ResolveAssemblyReferences">

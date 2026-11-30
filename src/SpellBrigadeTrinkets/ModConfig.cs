@@ -18,6 +18,7 @@ internal static class ModConfig
     public static ConfigEntry<float> OrbSize = null!;
     public static ConfigEntry<float> OrbHeight = null!;
     public static ConfigEntry<bool> ShowHud = null!;
+    public static ConfigEntry<bool> UseModels = null!;
     public static ConfigEntry<float> HudScale = null!;
     public static ConfigEntry<float> HudBottom = null!;
     public static ConfigEntry<string> HudSide = null!;
@@ -62,6 +63,7 @@ internal static class ModConfig
             new ConfigDescription("Size of a trinket orb on the ground, in world units.", new AcceptableValueRange<float>(0.3f, 4f)));
         OrbHeight = cfg.Bind("Look", "OrbHeight", 1f,
             new ConfigDescription("How high above the ground the orb floats.", new AcceptableValueRange<float>(0f, 4f)));
+        UseModels = cfg.Bind("Look", "UseModels", true, "Show trinkets that have a 3D model as that model (with a soft glow behind it). Off = glowing orbs with icons for all.");
         ShowHud = cfg.Bind("Look", "ShowHud", true, "Icons with a timer ring for your active trinket buffs, plus a short banner on pickup.");
         HudScale = cfg.Bind("Look", "HudScale", 1f,
             new ConfigDescription("Size of the buff icons.", new AcceptableValueRange<float>(0.5f, 3f)));

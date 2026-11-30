@@ -88,7 +88,9 @@ internal static class HudPlacer
     /// <summary>Screen-pixel box of a UI rect (its world corners; through the canvas camera if it has one).</summary>
     private static Rect? ScreenBox(RectTransform rt)
     {
-        var canvas = rt.GetComponentInParent<Canvas>();
+        // walk up by hand: generic GetComponentInParent<T> throws in this game's interop (found by Hourglass Mage)
+        Canvas? canvas = null;
+        for (var t = rt.transform; t != null && canvas == null; t = t.parent) canvas = t.GetComponent<Canvas>();
         if (canvas == null) return null;
         var root = canvas.rootCanvas;
         if (root.renderMode == RenderMode.WorldSpace) return null;
@@ -110,14 +112,13 @@ internal static class HudPlacer
         if (g.color.a < 0.1f) return false;
         var cr = g.canvasRenderer;
         if (cr != null && cr.cull) return false;
-        var groups = g.GetComponentsInParent<CanvasGroup>();
         float alpha = 1f;
-        for (int i = 0; i < groups.Length; i++)
+        for (var t = g.transform; t != null; t = t.parent)
         {
-            var cg = groups[i];
+            var cg = t.GetComponent<CanvasGroup>();
             if (cg == null || !cg.enabled) continue;
             alpha *= cg.alpha;
-            if (cg.ignoreParentGroups) break;
+            if (cg.ignoreParentGroups || alpha < 0.1f) break;
         }
         return alpha >= 0.1f;
     }

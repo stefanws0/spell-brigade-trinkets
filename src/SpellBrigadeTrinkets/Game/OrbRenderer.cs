@@ -9,7 +9,7 @@ using UObject = UnityEngine.Object;
 /// <summary>
 /// Draws every trinket lying on the ground as a floating, bobbing glowing orb in its colour with its symbol inside,
 /// turned to the camera. SpriteRenderers only (the pipeline's default sprite material: no shader lookups, like Loot
-/// Beams). Later the orbs can be swapped for 3D models without touching the rest of the mod.
+/// Beams). Trinkets with a Meshy model (see Models) show that model instead, facing the camera, with the glow behind it.
 /// A picked-up orb leaves a short expanding flash.
 /// </summary>
 internal static class OrbRenderer
@@ -24,7 +24,14 @@ internal static class OrbRenderer
         public SpriteRenderer Halo = null!;
         public SpriteRenderer Ball = null!;
         public SpriteRenderer Icon = null!;
+        public Transform Billboard = null!;
         public TrinketKind Kind = (TrinketKind)(-1);
+
+        // the 3D model, when the trinket has one
+        public GameObject? Model;
+        public Mesh? Mesh;
+        public Material? Material;
+        public Models.Sorter? Sorter;
     }
 
     private sealed class Flash
@@ -43,7 +50,10 @@ internal static class OrbRenderer
     public static void Clear()
     {
         foreach (var v in Views.Values)
+        {
+            DropModel(v);
             if (v.Root != null) UObject.Destroy(v.Root);
+        }
         Views.Clear();
         foreach (var f in Flashes)
             if (f.Renderer != null) UObject.Destroy(f.Renderer.gameObject);
@@ -78,6 +88,7 @@ internal static class OrbRenderer
                 {
                     v.Kind = o.Info.Kind;
                     v.Icon.sprite = Art.Get(Trinkets.Of(o.Info.Kind).Icon);
+                    SetModel(v, Models.Get(o.Info.Kind));
                 }
 
                 var color = Art.ColorOf(o.Info.Kind);
@@ -93,16 +104,23 @@ internal static class OrbRenderer
                 var tr = v.Root.transform;
                 tr.position = new Vector3(o.Info.X, o.Info.Y + height + bob, o.Info.Z);
                 tr.localScale = Vector3.one * (size * Mathf.Max(0.01f, pop));
-                if (cam != null) tr.rotation = cam.transform.rotation;
+                if (cam != null) v.Billboard.rotation = cam.transform.rotation;
 
                 var halo = color;
-                halo.a = 0.55f * alpha;
+                halo.a = (v.Model != null ? 0.45f : 0.55f) * alpha;
                 v.Halo.color = halo;
-                v.Halo.transform.localScale = Vector3.one * (2.3f * breathe);
-                var ball = Color.Lerp(color, Color.white, 0.15f);
-                ball.a = 0.95f * alpha;
-                v.Ball.color = ball;
-                v.Icon.color = new Color(1f, 1f, 1f, alpha);
+                v.Halo.transform.localScale = Vector3.one * ((v.Model != null ? 1.9f : 2.3f) * breathe);
+                if (v.Model != null)
+                {
+                    PoseModel(v, cam, now, phase, alpha);
+                }
+                else
+                {
+                    var ball = Color.Lerp(color, Color.white, 0.15f);
+                    ball.a = 0.95f * alpha;
+                    v.Ball.color = ball;
+                    v.Icon.color = new Color(1f, 1f, 1f, alpha);
+                }
                 if (!v.Root.activeSelf) v.Root.SetActive(true);
             }
             catch (Exception ex)
@@ -117,6 +135,7 @@ internal static class OrbRenderer
         foreach (var id in Unused)
         {
             var v = Views[id];
+            DropModel(v);
             if (v.Root != null) UObject.Destroy(v.Root);
             Views.Remove(id);
         }
@@ -171,12 +190,67 @@ internal static class OrbRenderer
         var go = new GameObject("Trinket" + id);
         go.transform.SetParent(_root!.transform, false);
         var v = new View { Root = go };
-        v.Halo = Layer(go, "Halo", "glow", 0, 0.02f);
-        v.Ball = Layer(go, "Ball", "orb", 1, 0f);
-        v.Icon = Layer(go, "Icon", "disc", 2, -0.02f);
+        var bb = new GameObject("Billboard");
+        bb.transform.SetParent(go.transform, false);
+        v.Billboard = bb.transform;
+        v.Halo = Layer(bb, "Halo", "glow", 0, 0.02f);
+        v.Ball = Layer(bb, "Ball", "orb", 1, 0f);
+        v.Icon = Layer(bb, "Icon", "disc", 2, -0.02f);
         v.Icon.transform.localScale = Vector3.one * 0.62f;
         go.SetActive(false);
         return v;
+    }
+
+    /// <summary>Model size relative to OrbSize: its longest side.</summary>
+    private const float ModelSize = 1.35f;
+
+    private static void SetModel(View v, Models.Model? model)
+    {
+        DropModel(v);
+        v.Ball.enabled = v.Icon.enabled = model == null;
+        if (model == null) return;
+        var (mesh, mat) = model.NewInstance();
+        var go = new GameObject("Model");
+        go.transform.SetParent(v.Root.transform, false);
+        go.transform.localScale = Vector3.one * ModelSize;
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = mat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        v.Model = go;
+        v.Mesh = mesh;
+        v.Material = mat;
+        v.Sorter = new Models.Sorter(model);
+        // the glow sits a little behind the model, away from the camera
+        v.Halo.transform.localPosition = new Vector3(0f, 0f, 0.35f);
+    }
+
+    private static void DropModel(View v)
+    {
+        if (v.Model != null) UObject.Destroy(v.Model);
+        if (v.Mesh != null) UObject.Destroy(v.Mesh);
+        if (v.Material != null) UObject.Destroy(v.Material);
+        v.Model = null;
+        v.Mesh = null;
+        v.Material = null;
+        v.Sorter = null;
+    }
+
+    /// <summary>
+    /// Front face turned to the camera (so the symbol always reads from the steep top-down view), swaying gently left
+    /// and right and leaning with the bob; triangles re-sorted far to near for this view.
+    /// </summary>
+    private static void PoseModel(View v, Camera? cam, float now, float phase, float alpha)
+    {
+        var mt = v.Model!.transform;
+        var facing = cam != null ? cam.transform.rotation * Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+        float sway = Mathf.Sin(now * 1.3f + phase) * 28f;
+        float lean = Mathf.Sin(now * 2.2f + phase) * 6f;
+        mt.rotation = facing * Quaternion.Euler(lean, sway, Mathf.Sin(now * 0.9f + phase) * 8f);
+        if (cam != null && v.Sorter != null && v.Mesh != null)
+            v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward));
+        if (v.Material != null && v.Material.HasProperty("_Color")) v.Material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
     }
 
     private static SpriteRenderer Layer(GameObject parent, string name, string sprite, int order, float z)
