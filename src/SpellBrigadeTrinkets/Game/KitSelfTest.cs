@@ -66,7 +66,7 @@ internal static class KitSelfTest
         int shown = shownAll - shown0, models = modelsAll - models0;
         Mark($"lying trinkets drawn: {shownAll} ({shown0} already there), as 3D models: {modelsAll} ({models0} already there)");
         Check(shown == 7, $"7 trinkets added by the test drop ({shown})");
-        Check(models == 6, $"6 of them are models, the Ward Charm its painted picture ({models})");
+        Check(models == 7, $"all 7 are 3D models, the Ward Charm included ({models})");
         bool beams = AppDomain.CurrentDomain.GetAssemblies().Any(x => x.GetName().Name == "SpellBrigadeLootBeams");
         if (beams) Check(LootBeamsLink.Linked, "Loot Beams 0.3.0+ found, trinkets report their beams to it");
         else Mark("Loot Beams not installed, no beam check");

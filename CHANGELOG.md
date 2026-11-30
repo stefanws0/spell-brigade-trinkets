@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.20
+- The Ward Charm is a 3D model now (Stefan's Meshy shield charm), spinning like the others, and its buff icon is rendered from that model.
+
 ## 0.1.19
 - Trinkets are 20% bigger (0.75 of the potion bottle).
 - Balance pass 1, a little stronger so they're worth chasing: Swift Feather +50% for 14 s (was +40%, 10 s), Haste Rune +60% for 15 s (+50%, 12 s), Giant Cap +60% for 18 s (+50%, 15 s), Ward Charm 6 s (5 s), Mana Spring 25 s (20 s), Gold Pouch 40 gold (25), elites drop one 30% of the time (25%). Existing configs are moved to these numbers once (Debug.BalanceVersion).

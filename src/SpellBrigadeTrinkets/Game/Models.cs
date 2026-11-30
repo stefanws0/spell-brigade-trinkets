@@ -105,6 +105,7 @@ internal static class Models
         TrinketKind.LuckyClover => "clover",
         TrinketKind.GoldPouch => "pouch",
         TrinketKind.ManaSpring => "spring",
+        TrinketKind.WardCharm => "ward",
         _ => null,
     };
 
