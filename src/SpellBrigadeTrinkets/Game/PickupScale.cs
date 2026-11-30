@@ -18,7 +18,7 @@ internal static class PickupScale
     /// Trinket longest side relative to the potion's model. Stefan (30 Nov): "half the size would be fine" against
     /// 0.1.10's 1.22 units. Self-test round 3 measured the potion bottle itself at 1.16, so half of it.
     /// </summary>
-    private const float Relative = 0.625f; // Stefan, 30 Nov later: "25 percent bigger" than 0.1.14's 0.5
+    private const float Relative = 0.75f; // Stefan, 30 Nov: 0.5, then "25 percent bigger" (0.625), then "20 percent bigger"
 
     private const int Samples = 5;
 

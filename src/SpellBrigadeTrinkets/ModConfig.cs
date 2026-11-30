@@ -34,7 +34,7 @@ internal static class ModConfig
     {
         Enabled = cfg.Bind("General", "Enabled", true, "Trinkets drop from elites and appear on the map. Host setting in co-op.");
 
-        EliteDropChance = cfg.Bind("Spawning", "EliteDropChance", 0.25f,
+        EliteDropChance = cfg.Bind("Spawning", "EliteDropChance", 0.3f,
             new ConfigDescription("Chance (0-1) that a killed elite drops a trinket.", new AcceptableValueRange<float>(0f, 1f)));
         MapSpawnSeconds = cfg.Bind("Spawning", "MapSpawnSeconds", 75f,
             new ConfigDescription("Seconds between trinkets appearing somewhere on the map. 0 = never.", new AcceptableValueRange<float>(0f, 600f)));
@@ -52,13 +52,16 @@ internal static class ModConfig
             new ConfigDescription("Picking up a buff you already have adds its time, up to this many seconds left.",
                 new AcceptableValueRange<float>(5f, 300f)));
 
-        Item(cfg, TrinketKind.SwiftFeather, 40f, "Percent move speed.", 10f, 10f);
-        Item(cfg, TrinketKind.HasteRune, 50f, "Percent cast speed.", 12f, 10f);
-        Item(cfg, TrinketKind.GiantCap, 50f, "Percent spell size.", 15f, 10f);
-        Item(cfg, TrinketKind.WardCharm, 0f, "Unused (the Ward makes you untouchable).", 5f, 8f);
-        Item(cfg, TrinketKind.ManaSpring, 100f, "Percent extra mana (XP) for every wizard.", 20f, 8f);
+        // Balance 1 (Stefan, 30 Nov: "a little stronger than the rest so people play it"): every buff stronger and
+        // longer, more gold, elites drop a little more often.
+        Item(cfg, TrinketKind.SwiftFeather, 50f, "Percent move speed.", 14f, 10f);
+        Item(cfg, TrinketKind.HasteRune, 60f, "Percent cast speed.", 15f, 10f);
+        Item(cfg, TrinketKind.GiantCap, 60f, "Percent spell size.", 18f, 10f);
+        Item(cfg, TrinketKind.WardCharm, 0f, "Unused (the Ward makes you untouchable).", 6f, 8f);
+        Item(cfg, TrinketKind.ManaSpring, 100f, "Percent extra mana (XP) for every wizard.", 25f, 8f);
         Item(cfg, TrinketKind.LuckyClover, 1f, "Extra rerolls, kept for the rest of the mission.", 0f, 5f);
-        Item(cfg, TrinketKind.GoldPouch, 25f, "Gold for every wizard, added straight away.", 0f, 5f);
+        Item(cfg, TrinketKind.GoldPouch, 40f, "Gold for every wizard, added straight away.", 0f, 5f);
+        Migrate(cfg);
 
         OrbSize = cfg.Bind("Look", "OrbSize", 1f,
             new ConfigDescription("Size of a trinket on the ground. 1 = as big as the game's own health potion and magnet (measured in the level).", new AcceptableValueRange<float>(0.3f, 4f)));
@@ -94,6 +97,26 @@ internal static class ModConfig
             new ConfigDescription("How often it drops compared to the others. 0 = never.", new AcceptableValueRange<float>(0f, 100f)));
         var c = cfg.Bind(section, "Color", def.Color, "Orb colour, as #RRGGBB.");
         Items[kind] = (s, t, w, c);
+    }
+
+    /// <summary>
+    /// Existing configs keep their old numbers, so a balance change resets the balance settings to the new defaults
+    /// once (Debug.BalanceVersion records it). Looks, colours and weights are left alone.
+    /// </summary>
+    private static void Migrate(ConfigFile cfg)
+    {
+        const int Current = 1;
+        var version = cfg.Bind("Debug", "BalanceVersion", 0, "Which balance pass this config has; the mod updates it itself.");
+        if (version.Value >= Current) return;
+        foreach (var e in Items.Values)
+        {
+            e.Strength.Value = (float)e.Strength.DefaultValue;
+            e.Seconds.Value = (float)e.Seconds.DefaultValue;
+        }
+
+        EliteDropChance.Value = (float)EliteDropChance.DefaultValue;
+        version.Value = Current;
+        ModLog.Info("Trinkets balance pass 1: buff strengths, durations and the elite drop chance set to the new defaults.");
     }
 
     public static TrinketTuning Tuning(TrinketKind kind)

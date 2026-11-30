@@ -48,7 +48,7 @@ internal static class KitSelfTest
         Mark(FormattableString.Invariant($"pickup model longest side = {PickupScale.PickupLongest:0.00}, trinket size = {PickupScale.Size:0.00} units"));
         Check(PickupScale.Measured, "the game's potion or magnet was measured");
         Check(PickupScale.PickupLongest is > 0.2f and < 1.5f, FormattableString.Invariant($"pickup model {PickupScale.PickupLongest:0.00} is bottle-sized (0.2-1.5), no effect meshes"));
-        Check(PickupScale.Size is > 0.6f and < 0.9f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is 25% over 0.1.14's 0.60 (0.6-0.9)"));
+        Check(PickupScale.Size is > 0.75f and < 1.1f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is 20% over 0.1.18's 0.76 (0.75-1.1)"));
         Mark(FormattableString.Invariant($"trinkets spin at {PickupScale.SpinSpeed:0} degrees a second"));
     }
 
@@ -116,7 +116,9 @@ internal static class KitSelfTest
             Check(down, $"{c.Kind} counted down {before.Shown} -> {c.Shown}");
         }
 
-        yield return 2f; // Swift Feather in its last seconds: its icon throbs and blinks
+        // wait for Swift Feather's last seconds: its icon throbs and blinks
+        var feather = BuffHud.Counters().FirstOrDefault(c => c.Kind == TrinketKind.SwiftFeather);
+        yield return Mathf.Max(0.2f, feather.Left - 1.5f);
         var ending = BuffHud.Counters().FirstOrDefault(c => c.Kind == TrinketKind.SwiftFeather);
         Mark(FormattableString.Invariant($"Swift Feather has {ending.Left:0.0} s left"));
         Capture("buff-expiring");

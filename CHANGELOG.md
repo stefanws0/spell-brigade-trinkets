@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19
+- Trinkets are 20% bigger (0.75 of the potion bottle).
+- Balance pass 1, a little stronger so they're worth chasing: Swift Feather +50% for 14 s (was +40%, 10 s), Haste Rune +60% for 15 s (+50%, 12 s), Giant Cap +60% for 18 s (+50%, 15 s), Ward Charm 6 s (5 s), Mana Spring 25 s (20 s), Gold Pouch 40 gold (25), elites drop one 30% of the time (25%). Existing configs are moved to these numbers once (Debug.BalanceVersion).
+
 ## 0.1.18
 - Pickup moment: a ring in the trinket's colour races out over the ground with the flash, and the buff icon punches in (1.4 to 1.0).
 - Running out: in its last 3 seconds a buff icon throbs and blinks, faster towards the end.
