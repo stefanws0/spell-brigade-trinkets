@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.6
+- Mana Spring is a 3D model now (only the Ward Charm is still an orb). The spring and the gold pouch tip their tops toward the camera, so you see the water and the coins.
+
 ## 0.1.5
 - Giant Cap, Lucky Clover and Gold Pouch are now 3D models too (Meshy, reduced to 3,000 triangles each). Only the Ward Charm and Mana Spring are still orbs.
 

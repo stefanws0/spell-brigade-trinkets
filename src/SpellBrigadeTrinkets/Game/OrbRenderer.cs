@@ -32,6 +32,7 @@ internal static class OrbRenderer
         public Mesh? Mesh;
         public Material? Material;
         public Models.Sorter? Sorter;
+        public float Pitch;
     }
 
     private sealed class Flash
@@ -222,6 +223,7 @@ internal static class OrbRenderer
         v.Mesh = mesh;
         v.Material = mat;
         v.Sorter = new Models.Sorter(model);
+        v.Pitch = model.Pitch;
         // the glow sits a little behind the model, away from the camera
         v.Halo.transform.localPosition = new Vector3(0f, 0f, 0.35f);
     }
@@ -247,7 +249,7 @@ internal static class OrbRenderer
         var facing = cam != null ? cam.transform.rotation * Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
         float sway = Mathf.Sin(now * 1.3f + phase) * 28f;
         float lean = Mathf.Sin(now * 2.2f + phase) * 6f;
-        mt.rotation = facing * Quaternion.Euler(lean, sway, Mathf.Sin(now * 0.9f + phase) * 8f);
+        mt.rotation = facing * Quaternion.Euler(lean, sway, Mathf.Sin(now * 0.9f + phase) * 8f) * Quaternion.Euler(v.Pitch, 0f, 0f);
         if (cam != null && v.Sorter != null && v.Mesh != null)
             v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward));
         if (v.Material != null && v.Material.HasProperty("_Color")) v.Material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));

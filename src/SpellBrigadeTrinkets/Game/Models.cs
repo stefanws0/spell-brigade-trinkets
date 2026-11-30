@@ -25,6 +25,9 @@ internal static class Models
         public Vector2[] Uvs = null!;
         public int[] Triangles = null!;
 
+        /// <summary>Degrees the top is tipped toward the camera (to look into the spring basin and the pouch).</summary>
+        public float Pitch;
+
         /// <summary>A mesh and material of its own for one lying trinket (own triangle order and fade).</summary>
         public (Mesh Mesh, Material Material) NewInstance()
         {
@@ -101,6 +104,7 @@ internal static class Models
         TrinketKind.GiantCap => "cap",
         TrinketKind.LuckyClover => "clover",
         TrinketKind.GoldPouch => "pouch",
+        TrinketKind.ManaSpring => "spring",
         _ => null,
     };
 
@@ -158,7 +162,8 @@ internal static class Models
         if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
         mat.renderQueue = 3001; // after the glow sprite behind it
         ModLog.Info($"Loaded the {file} model ({mesh.vertexCount} vertices, {tex.width}px texture, shader '{shader.name}').");
-        return new Model { Mesh = mesh, Material = mat, Vertices = vertices, Uvs = uvs, Triangles = triangles };
+        float pitch = file switch { "spring" => 55f, "pouch" => 30f, _ => 0f };
+        return new Model { Mesh = mesh, Material = mat, Vertices = vertices, Uvs = uvs, Triangles = triangles, Pitch = pitch };
     }
 
     private static Shader? Shader()
