@@ -10,7 +10,7 @@ public class Plugin : BasePlugin
 {
     public const string Guid = "com.stefanws0.spellbrigadetrinkets";
     public const string Name = "SpellBrigadeTrinkets";
-    public const string Version = "0.1.6";
+    public const string Version = "0.1.7";
 
     public override void Load()
     {

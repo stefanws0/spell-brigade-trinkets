@@ -174,24 +174,24 @@ internal static class HudPlacer
         var bar = _bar ?? new Rect(sw / 2f - 550f * px, ModConfig.HudBottom.Value * px, 1100f * px, 30f * px);
         bool right = !string.Equals(ModConfig.HudSide.Value, "Left", StringComparison.OrdinalIgnoreCase);
 
-        // Beside the bar, preferred side first, then the other side.
+        // Just above the bar at its preferred end; when the spell icons (or anything else) are there, slide outward
+        // past them along the same line; if that runs off the screen, try the other end, then stack upwards.
         for (int side = 0; side < 2; side++)
         {
             bool r = side == 0 ? right : !right;
-            float cy = bar.center.y;
-            if (cy - rowH / 2f < 4f * px) cy = rowH / 2f + 4f * px;
-            float x = r ? bar.xMax + gap : bar.xMin - gap - rowW;
+            float y0 = bar.yMax + gap * 0.5f;
+            float x = r ? bar.xMax - rowW : bar.xMin;
             for (int i = 0; i < 40; i++)
             {
                 if (x < 4f * px || x + rowW > sw - 4f * px) break;
-                var want = new Rect(x, cy - rowH / 2f, rowW, rowH);
+                var want = new Rect(x, y0, rowW, rowH);
                 var hit = FirstHit(want);
-                if (hit == null) return Report(want, r ? "right of the bar" : "left of the bar");
+                if (hit == null) return Report(want, r ? "above the bar, right end" : "above the bar, left end");
                 x = r ? hit.Value.xMax + gap : hit.Value.xMin - gap - rowW;
             }
         }
 
-        // No room beside it: stack upwards above the bar's preferred end.
+        // No room along the bar: stack upwards above its preferred end.
         float ax = right ? bar.xMax - rowW : bar.xMin;
         float y = bar.yMax + gap;
         for (int i = 0; i < 40; i++)

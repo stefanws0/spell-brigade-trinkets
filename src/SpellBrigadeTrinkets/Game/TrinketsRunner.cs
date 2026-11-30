@@ -29,6 +29,7 @@ public class TrinketsRunner : MonoBehaviour
             ClientView.Update();
         });
         Step("bindings", now, () => EffectBindings.Update(now));
+        Step("pickup-size", now, () => PickupScale.Update(now));
         Step("orbs", now, () => OrbRenderer.Render(now));
         Step("glow", now, () => WizardGlow.Render(now));
         Step("hud", now, () => BuffHud.Render(now));

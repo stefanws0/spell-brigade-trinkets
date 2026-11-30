@@ -60,7 +60,7 @@ internal static class ModConfig
         Item(cfg, TrinketKind.GoldPouch, 25f, "Gold for every wizard, added straight away.", 0f, 5f);
 
         OrbSize = cfg.Bind("Look", "OrbSize", 1f,
-            new ConfigDescription("Size of a trinket orb on the ground, in world units.", new AcceptableValueRange<float>(0.3f, 4f)));
+            new ConfigDescription("Size of a trinket on the ground. 1 = as big as the game's own health potion and magnet (measured in the level).", new AcceptableValueRange<float>(0.3f, 4f)));
         OrbHeight = cfg.Bind("Look", "OrbHeight", 1f,
             new ConfigDescription("How high above the ground the orb floats.", new AcceptableValueRange<float>(0f, 4f)));
         UseModels = cfg.Bind("Look", "UseModels", true, "Show trinkets that have a 3D model as that model (with a soft glow behind it). Off = glowing orbs with icons for all.");

@@ -235,11 +235,16 @@ internal static class BuffHud
         s.Ring.fillOrigin = (int)Image.Origin360.Top;
         s.Ring.fillClockwise = false;
         s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.62f);
-        // seconds left as a badge in the lower-right corner, like the level number on the game's spell slots
-        s.Seconds = NewText(rt, "Seconds", 22f);
-        s.Seconds.rectTransform.sizeDelta = new Vector2(IconSize * 0.6f, 26f);
-        s.Seconds.rectTransform.anchoredPosition = new Vector2(IconSize * 0.34f, -IconSize * 0.36f);
-        if (_font != null) s.Seconds.font = _font;
+        // Seconds left in a small dark badge at the lower right, like the level number on the game's spell slots.
+        // No outline here: outline makes TMP instance a material, and that instance kept the default font's atlas
+        // after the switch to the game font, which garbled the digits in 0.1.3 (the badge gives the contrast).
+        var badge = NewImage(go, "Badge", "disc", IconSize * 0.46f);
+        badge.color = new Color(0.05f, 0.05f, 0.07f, 0.92f);
+        badge.rectTransform.anchoredPosition = new Vector2(IconSize * 0.36f, -IconSize * 0.34f);
+        s.Seconds = NewText(rt, "Seconds", 21f, outline: false);
+        s.Seconds.rectTransform.sizeDelta = new Vector2(IconSize * 0.46f, IconSize * 0.46f);
+        s.Seconds.rectTransform.anchoredPosition = badge.rectTransform.anchoredPosition;
+        SetFont(s.Seconds, false);
         Slots.Add(s);
         return s;
     }
@@ -257,7 +262,20 @@ internal static class BuffHud
         return img;
     }
 
-    private static TextMeshProUGUI NewText(RectTransform parent, string name, float size)
+    /// <summary>Game font with its own material (font and material must match, or glyphs sample the wrong atlas).</summary>
+    private static void SetFont(TextMeshProUGUI t, bool outline)
+    {
+        if (_font == null) return;
+        t.font = _font;
+        if (_font.material != null) t.fontSharedMaterial = _font.material;
+        if (outline)
+        {
+            t.outlineWidth = 0.2f;
+            t.outlineColor = new Color32(0, 0, 0, 255);
+        }
+    }
+
+    private static TextMeshProUGUI NewText(RectTransform parent, string name, float size, bool outline = true)
     {
         var go = new GameObject(name);
         go.layer = UiLayer;
@@ -270,8 +288,12 @@ internal static class BuffHud
         t.overflowMode = TextOverflowModes.Overflow;
         t.richText = false;
         t.raycastTarget = false;
-        t.outlineWidth = 0.2f;
-        t.outlineColor = new Color32(0, 0, 0, 255);
+        if (_font != null) SetFont(t, outline);
+        else if (outline)
+        {
+            t.outlineWidth = 0.2f;
+            t.outlineColor = new Color32(0, 0, 0, 255);
+        }
         return t;
     }
 
@@ -295,8 +317,8 @@ internal static class BuffHud
 
             if (counts.Count == 0) return;
             _font = counts.Values.OrderByDescending(e => e.n).First().font;
-            if (_banner != null) _banner.font = _font;
-            foreach (var s in Slots) s.Seconds.font = _font;
+            if (_banner != null) SetFont(_banner, true);
+            foreach (var s in Slots) SetFont(s.Seconds, false);
             ModLog.Info($"Trinket HUD uses the game's font '{_font.name}'.");
         }
         catch (Exception ex)

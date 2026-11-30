@@ -72,7 +72,9 @@ internal static class OrbRenderer
     {
         if (!EnsureRoot()) return;
         var cam = Camera.main;
-        float size = ModConfig.OrbSize.Value, height = ModConfig.OrbHeight.Value, life = ModConfig.OrbLifetime.Value;
+        // OrbSize 1 = as big as the game's own potion / magnet (measured in the level, see PickupScale)
+        float unit = PickupScale.Size / ModelSize;
+        float size = ModConfig.OrbSize.Value * unit, height = ModConfig.OrbHeight.Value * Mathf.Max(unit, 0.5f), life = ModConfig.OrbLifetime.Value;
 
         foreach (var kv in ClientView.Orbs)
         {
@@ -170,7 +172,7 @@ internal static class OrbRenderer
             var tr = f.Renderer.transform;
             tr.position = f.Position;
             if (cam != null) tr.rotation = cam.transform.rotation;
-            tr.localScale = Vector3.one * (ModConfig.OrbSize.Value * (1.5f + 3.5f * t));
+            tr.localScale = Vector3.one * (ModConfig.OrbSize.Value * PickupScale.Size / ModelSize * (1.5f + 3.5f * t));
             var c = Color.Lerp(f.Color, Color.white, 0.4f * (1f - t));
             c.a = (1f - t) * (1f - t);
             f.Renderer.color = c;
@@ -202,7 +204,7 @@ internal static class OrbRenderer
         return v;
     }
 
-    /// <summary>Model size relative to OrbSize: its longest side.</summary>
+    /// <summary>A model's longest side inside a trinket's root (the root is scaled so this matches a game pickup).</summary>
     private const float ModelSize = 1.35f;
 
     private static void SetModel(View v, Models.Model? model)

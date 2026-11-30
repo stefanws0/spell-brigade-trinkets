@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+- Trinkets are now as big as the game's own health potion and magnet: the mod measures one of those in the level and sizes the models and orbs to match. They also float lower.
+- Buff icons sit just above the health bar, at its right end, next to the spell icons (instead of beside the bar).
+- The seconds counter on a buff icon was garbled; it now shows clean digits in a small dark badge.
+
 ## 0.1.6
 - Mana Spring is a 3D model now (only the Ward Charm is still an orb). The spring and the gold pouch tip their tops toward the camera, so you see the water and the coins.
 
