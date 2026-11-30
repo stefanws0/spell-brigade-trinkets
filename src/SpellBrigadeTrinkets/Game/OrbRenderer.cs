@@ -101,7 +101,7 @@ internal static class OrbRenderer
                 float pop = appear < 1f ? Mathf.Sin(appear * Mathf.PI * 0.5f) * (1f + 0.35f * Mathf.Sin(appear * Mathf.PI)) : 1f;
                 float alpha = TrinketRules.OrbAlpha(Time.time - o.BornGameTime, life, BlinkSeconds);
                 float phase = o.Info.Id * 1.7f;
-                float bob = Mathf.Sin(now * 2.2f + phase) * 0.15f;
+                float bob = Mathf.Sin(now * 2.2f + phase) * 0.15f * size;
                 float breathe = 1f + Mathf.Sin(now * 3.1f + phase) * 0.06f;
 
                 var tr = v.Root.transform;

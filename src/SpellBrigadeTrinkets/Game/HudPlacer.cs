@@ -134,31 +134,39 @@ internal static class HudPlacer
             _bar = HealthBar(now);
             _barName = _bar != null ? "PlayerHealthDisplay" : "";
             var all = UObject.FindObjectsOfType<Graphic>();
+            int failed = 0;
             foreach (var g in all)
             {
-                if (g == null || !g.isActiveAndEnabled) continue;
-                if (!Visible(g)) continue;
-                var canvas = g.canvas;
-                if (canvas == null) continue;
-                var root = canvas.rootCanvas;
-                if (root == null || root.Pointer == ownCanvas || !root.isActiveAndEnabled) continue;
-                if (root.renderMode == RenderMode.WorldSpace) continue;
-                var sb = ScreenBox(g.rectTransform);
-                if (sb == null) continue;
-                var box = sb.Value;
-                if (box.width < 4f || box.height < 4f) continue;
-                if (box.xMax < 0f || box.yMax < 0f || box.xMin > sw || box.yMin > sh) continue;
-                // Like the Minimap: anything bigger than 40% of the screen either way is a backdrop or a long bar
-                // (the XP bar along the bottom edge), not a panel in the way.
-                if (box.width > sw * 0.4f || box.height > sh * 0.4f) continue;
-                Boxes.Add(new Box { R = box, Name = g.gameObject.name });
-
+                try
+                {
+                    if (g == null || !g.isActiveAndEnabled) continue;
+                    var canvas = g.canvas;
+                    if (canvas == null) continue;
+                    var root = canvas.rootCanvas;
+                    if (root == null || root.Pointer == ownCanvas || !root.isActiveAndEnabled) continue;
+                    if (root.renderMode == RenderMode.WorldSpace) continue;
+                    var sb = ScreenBox(g.rectTransform);
+                    if (sb == null) continue;
+                    var box = sb.Value;
+                    if (box.width < 4f || box.height < 4f) continue;
+                    if (box.xMax < 0f || box.yMax < 0f || box.xMin > sw || box.yMin > sh) continue;
+                    // the icons live in the lower part of the screen; nothing higher can be in their way
+                    if (box.yMin > sh * 0.5f) continue;
+                    // Like the Minimap: anything bigger than 40% of the screen either way is a backdrop or a long bar
+                    // (the XP bar along the bottom edge), not a panel in the way.
+                    if (box.width > sw * 0.4f || box.height > sh * 0.4f) continue;
+                    if (!Visible(g)) continue; // last: walks up the hierarchy
+                    Boxes.Add(new Box { R = box, Name = g.gameObject.name });
+                }
+                catch (Exception ex)
+                {
+                    if (failed++ == 0) ModLog.WarnOnce("hud-scan-item", $"One HUD piece could not be measured ({ex.GetType().Name}: {ex.Message}); skipped.");
+                }
             }
         }
         catch (Exception ex)
         {
             _nextScan = now + 10f;
-            _bar = null;
             ModLog.ErrorThrottled("hud-scan", ex, now, 60f);
         }
     }

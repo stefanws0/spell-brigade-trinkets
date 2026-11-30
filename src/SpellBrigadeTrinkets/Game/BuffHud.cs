@@ -29,7 +29,8 @@ internal static class BuffHud
         public Image Track = null!;
         public Image Ring = null!;
         public Image Icon = null!;
-        public TextMeshProUGUI Seconds = null!;
+        public Image Tens = null!;
+        public Image Ones = null!;
         public TrinketKind Kind = (TrinketKind)(-1);
         public string Shown = "";
     }
@@ -107,11 +108,11 @@ internal static class BuffHud
             // Blink the icon during the last 2 seconds.
             float a = left < 2f ? 0.55f + 0.45f * Mathf.Cos(left * Mathf.PI * 4f) : 1f;
             slot.Icon.color = new Color(1f, 1f, 1f, a);
-            var text = Mathf.CeilToInt(left).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var text = Mathf.Clamp(Mathf.CeilToInt(left), 0, 99).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (slot.Shown != text)
             {
                 slot.Shown = text;
-                slot.Seconds.text = text;
+                ShowNumber(slot, text);
             }
 
             if (!slot.Root.activeSelf) slot.Root.SetActive(true);
@@ -236,15 +237,14 @@ internal static class BuffHud
         s.Ring.fillClockwise = false;
         s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.62f);
         // Seconds left in a small dark badge at the lower right, like the level number on the game's spell slots.
-        // No outline here: outline makes TMP instance a material, and that instance kept the default font's atlas
-        // after the switch to the game font, which garbled the digits in 0.1.3 (the badge gives the contrast).
-        var badge = NewImage(go, "Badge", "disc", IconSize * 0.46f);
+        // Drawn with the mod's own digit images (tools/make_digits.py): in 0.1.3-0.1.5 a TextMeshPro counter came out
+        // as garbled glyphs once the countdown needed digits the game font's atlas didn't hold yet.
+        var badge = NewImage(go, "Badge", "disc", IconSize * 0.5f);
         badge.color = new Color(0.05f, 0.05f, 0.07f, 0.92f);
-        badge.rectTransform.anchoredPosition = new Vector2(IconSize * 0.36f, -IconSize * 0.34f);
-        s.Seconds = NewText(rt, "Seconds", 21f, outline: false);
-        s.Seconds.rectTransform.sizeDelta = new Vector2(IconSize * 0.46f, IconSize * 0.46f);
-        s.Seconds.rectTransform.anchoredPosition = badge.rectTransform.anchoredPosition;
-        SetFont(s.Seconds, false);
+        badge.rectTransform.anchoredPosition = BadgeAt;
+        s.Tens = NewImage(go, "Tens", "digit0", DigitHeight);
+        s.Ones = NewImage(go, "Ones", "digit0", DigitHeight);
+        s.Tens.rectTransform.sizeDelta = s.Ones.rectTransform.sizeDelta = new Vector2(DigitHeight * 0.75f, DigitHeight);
         Slots.Add(s);
         return s;
     }
@@ -260,6 +260,28 @@ internal static class BuffHud
         img.preserveAspect = true;
         img.rectTransform.sizeDelta = new Vector2(size, size);
         return img;
+    }
+
+    private const float DigitHeight = 20f;
+    private static readonly Vector2 BadgeAt = new(IconSize * 0.36f, -IconSize * 0.34f);
+
+    private static void ShowNumber(Slot slot, string text)
+    {
+        float step = DigitHeight * 0.58f;
+        if (text.Length >= 2)
+        {
+            slot.Tens.sprite = Art.Get("digit" + text[0], 100f);
+            slot.Ones.sprite = Art.Get("digit" + text[1], 100f);
+            slot.Tens.enabled = true;
+            slot.Tens.rectTransform.anchoredPosition = BadgeAt + new Vector2(-step / 2f, 0f);
+            slot.Ones.rectTransform.anchoredPosition = BadgeAt + new Vector2(step / 2f, 0f);
+        }
+        else
+        {
+            slot.Ones.sprite = Art.Get("digit" + text[0], 100f);
+            slot.Tens.enabled = false;
+            slot.Ones.rectTransform.anchoredPosition = BadgeAt;
+        }
     }
 
     /// <summary>Game font with its own material (font and material must match, or glyphs sample the wrong atlas).</summary>
@@ -308,7 +330,6 @@ internal static class BuffHud
             foreach (var t in texts)
             {
                 if (t == null || !t.isActiveAndEnabled || t == _banner) continue;
-                if (Slots.Any(s => s.Seconds == t)) continue;
                 var f = t.font;
                 if (f == null) continue;
                 counts.TryGetValue(f.Pointer, out var entry);
@@ -318,7 +339,6 @@ internal static class BuffHud
             if (counts.Count == 0) return;
             _font = counts.Values.OrderByDescending(e => e.n).First().font;
             if (_banner != null) SetFont(_banner, true);
-            foreach (var s in Slots) SetFont(s.Seconds, false);
             ModLog.Info($"Trinket HUD uses the game's font '{_font.name}'.");
         }
         catch (Exception ex)

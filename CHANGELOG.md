@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+- The seconds counter is drawn with the mod's own digit images now, so it can't come out garbled whatever the game font holds.
+- Measuring the game's potion/magnet ignores flat ground pieces (shadows, glow discs) and takes a few samples, so a potion that is still popping in can't make trinkets too small.
+- The HUD scan only looks at the lower half of the screen and skips a piece it can't measure instead of giving up.
+
 ## 0.1.7
 - Trinkets are now as big as the game's own health potion and magnet: the mod measures one of those in the level and sizes the models and orbs to match. They also float lower.
 - Buff icons sit just above the health bar, at its right end, next to the spell icons (instead of beside the bar).
