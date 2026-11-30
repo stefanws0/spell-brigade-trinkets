@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.17
+- Self-test only: the "all seven on the ground" step counts just the trinkets it dropped, so natural drops in an all-mods round no longer fail it.
+
 ## 0.1.16
 - Buff icons beside the HP bar tip no longer hang down onto the thin XP line at the bottom of the screen: their bottom lines up with the bar's bottom.
 

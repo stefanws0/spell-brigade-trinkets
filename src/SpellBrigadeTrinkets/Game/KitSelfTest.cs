@@ -54,15 +54,18 @@ internal static class KitSelfTest
 
     private static IEnumerator DropAll()
     {
+        // natural drops may already lie around in an all-mods round: count only what this step adds
+        var (shown0, models0) = OrbRenderer.Census();
         HostDirector.SpawnTest(true);
         yield return 1.5f;
         Capture("all-seven-on-ground");
         // a second shot later, still next to the kit's potion and magnet if they lie close by
         yield return 2f;
         Capture("all-seven-size-vs-potion");
-        var (shown, models) = OrbRenderer.Census();
-        Mark($"lying trinkets drawn: {shown}, as 3D models: {models}");
-        Check(shown == 7, $"7 trinkets drawn ({shown})");
+        var (shownAll, modelsAll) = OrbRenderer.Census();
+        int shown = shownAll - shown0, models = modelsAll - models0;
+        Mark($"lying trinkets drawn: {shownAll} ({shown0} already there), as 3D models: {modelsAll} ({models0} already there)");
+        Check(shown == 7, $"7 trinkets added by the test drop ({shown})");
         Check(models == 6, $"6 of them are models, the Ward Charm its painted picture ({models})");
         bool beams = AppDomain.CurrentDomain.GetAssemblies().Any(x => x.GetName().Name == "SpellBrigadeLootBeams");
         if (beams) Check(LootBeamsLink.Linked, "Loot Beams 0.3.0+ found, trinkets report their beams to it");
