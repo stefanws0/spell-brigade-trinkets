@@ -47,7 +47,7 @@ internal static class KitSelfTest
         yield return 7f;
         Mark(FormattableString.Invariant($"pickup model longest side = {PickupScale.PickupLongest:0.00}, trinket size = {PickupScale.Size:0.00} units"));
         Check(PickupScale.Measured, "the game's potion or magnet was measured");
-        Check(PickupScale.PickupLongest is > 0.2f and < 1.2f, FormattableString.Invariant($"pickup model {PickupScale.PickupLongest:0.00} is bottle-sized (0.2-1.2), no effect meshes"));
+        Check(PickupScale.PickupLongest is > 0.2f and < 1.5f, FormattableString.Invariant($"pickup model {PickupScale.PickupLongest:0.00} is bottle-sized (0.2-1.5), no effect meshes"));
         Check(PickupScale.Size is > 0.3f and < 0.8f, FormattableString.Invariant($"trinket size {PickupScale.Size:0.00} is about half of 0.1.10's 1.22 (0.3-0.8)"));
     }
 

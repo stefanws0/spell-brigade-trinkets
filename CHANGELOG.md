@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13
+- Trinkets are half the potion bottle's size (self-test measured the bottle at 1.16 units, so about 0.58), which is half of what Stefan saw.
+- Giant Cap and Mana Spring still logged the game's "Sequence contains no matching element" error: the buff-effect entries are now added to every effect player including inactive ones and the prefab, and read back into the log.
+
 ## 0.1.12
 - Trinkets are about half the size Stefan saw (0.75 of the potion bottle's longest side, around 0.6 units instead of 1.22).
 

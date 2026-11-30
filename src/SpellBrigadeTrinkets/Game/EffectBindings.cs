@@ -17,6 +17,7 @@ using UObject = UnityEngine.Object;
 internal static class EffectBindings
 {
     private static float _next;
+    private static int _logs;
     private static readonly List<StatType> Needed = new();
 
     /// <summary>Right before a buff is applied, so a fresh mission's wizards are covered too.</summary>
@@ -37,7 +38,9 @@ internal static class EffectBindings
 
         try
         {
-            var found = UObject.FindObjectsOfType(Il2CppType.Of<PickupBuffEffectPlayer>());
+            // all of them, inactive ones and the prefab included: a fixed prefab means every wizard spawned later
+            // already has the bindings (self-test round 3 still saw the First() error with only active ones patched)
+            var found = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PickupBuffEffectPlayer>());
             foreach (var o in found)
             {
                 var p = o?.TryCast<PickupBuffEffectPlayer>();
@@ -68,8 +71,12 @@ internal static class EffectBindings
                     added.Add(stat.ToString());
                 }
 
-                ModLog.InfoOnce("bindings-" + string.Join(",", added),
-                    $"Buff effects: the game had [{string.Join(", ", names)}]; added [{string.Join(", ", added)}] (reusing the {donor.StatType} effect) so those buffs start and end cleanly.");
+                // read the list back: proves the entries really landed in the game's list
+                var after = new List<string>();
+                var fresh = p.statEffects;
+                for (int i = 0; i < fresh.Count; i++) after.Add(fresh[i].StatType + (fresh[i].Effect != null ? "" : "(no effect)"));
+                if (_logs++ < 8)
+                    ModLog.Info($"Buff effects on '{p.gameObject.name}' ({(p.gameObject.scene.IsValid() ? "in the level" : "prefab")}): had [{string.Join(", ", names)}], added [{string.Join(", ", added)}] (reusing the {donor.StatType} effect); list now [{string.Join(", ", after)}].");
             }
         }
         catch (Exception ex)
