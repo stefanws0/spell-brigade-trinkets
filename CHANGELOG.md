@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+- Buff icons now sit right next to the game's health bar, at its height. The position is measured from the game's own health bar (its exact screen rectangle, at any resolution, ultrawide included) instead of being guessed, the same way the Minimap measures the HUD.
+- Seconds left are shown as a small badge on the icon, like the level number on the spell slots.
+- Hidden or faded-out HUD panels and the long XP bar no longer push the icons away.
+
 ## 0.1.2
 - Fixed a game error when picking up a Giant Cap or Mana Spring. The game's buff effect had no entry for those stats, threw, and then never removed the buff, so it stayed for the rest of the mission. The mod now gives the game's buff effect player an entry for every stat trinkets use.
 

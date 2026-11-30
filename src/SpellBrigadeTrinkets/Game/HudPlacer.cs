@@ -34,51 +34,130 @@ internal static class HudPlacer
 
     public static Rect? Bar => _bar;
 
+    private static PlayerHealthDisplay? _health;
+    private static float _nextHealthLookup;
+    private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> Corners = new(4);
+
+    /// <summary>
+    /// The game's own health bar (PlayerHealthDisplay: its slider plus the two end caps), measured from its
+    /// RectTransform corners the same way the Minimap measures the HUD, so it is exact at any resolution or aspect.
+    /// </summary>
+    private static Rect? HealthBar(float now)
+    {
+        try
+        {
+            if (_health == null || _health.WasCollected || !_health.isActiveAndEnabled)
+            {
+                _health = null;
+                if (now < _nextHealthLookup) return null;
+                _nextHealthLookup = now + 1f;
+                var found = UObject.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<PlayerHealthDisplay>());
+                foreach (var o in found)
+                {
+                    var h = o?.TryCast<PlayerHealthDisplay>();
+                    if (h != null && h.isActiveAndEnabled) { _health = h; break; }
+                }
+                if (_health == null) return null;
+            }
+
+            Rect? r = null;
+            Add(ref r, _health.bar != null ? _health.bar.GetComponent<RectTransform>() : null);
+            if (_health.leftCorner != null && _health.leftCorner.activeInHierarchy) Add(ref r, _health.leftCorner.GetComponent<RectTransform>());
+            if (_health.rightCorner != null && _health.rightCorner.activeInHierarchy) Add(ref r, _health.rightCorner.GetComponent<RectTransform>());
+            if (r == null) Add(ref r, _health.GetComponent<RectTransform>());
+            return r;
+        }
+        catch (Exception ex)
+        {
+            _health = null;
+            _nextHealthLookup = now + 10f;
+            ModLog.WarnOnce("health-bar", $"The game's health bar could not be measured ({ex.Message}); guessing its place instead.");
+            return null;
+        }
+    }
+
+    private static void Add(ref Rect? r, RectTransform? rt)
+    {
+        if (rt == null) return;
+        var b = ScreenBox(rt);
+        if (b == null) return;
+        r = r == null ? b : Rect.MinMaxRect(Mathf.Min(r.Value.xMin, b.Value.xMin), Mathf.Min(r.Value.yMin, b.Value.yMin),
+            Mathf.Max(r.Value.xMax, b.Value.xMax), Mathf.Max(r.Value.yMax, b.Value.yMax));
+    }
+
+    /// <summary>Screen-pixel box of a UI rect (its world corners; through the canvas camera if it has one).</summary>
+    private static Rect? ScreenBox(RectTransform rt)
+    {
+        var canvas = rt.GetComponentInParent<Canvas>();
+        if (canvas == null) return null;
+        var root = canvas.rootCanvas;
+        if (root.renderMode == RenderMode.WorldSpace) return null;
+        var cam = root.renderMode == RenderMode.ScreenSpaceCamera ? root.worldCamera : null;
+        rt.GetWorldCorners(Corners);
+        float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+        for (int i = 0; i < 4; i++)
+        {
+            var p = ToScreen(Corners[i], cam);
+            x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x);
+            y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y);
+        }
+        return x1 - x0 < 1f || y1 - y0 < 1f ? null : Rect.MinMaxRect(x0, y0, x1, y1);
+    }
+
+    /// <summary>Like the Minimap: hidden panels are often faded out with a CanvasGroup instead of switched off.</summary>
+    private static bool Visible(Graphic g)
+    {
+        if (g.color.a < 0.1f) return false;
+        var cr = g.canvasRenderer;
+        if (cr != null && cr.cull) return false;
+        var groups = g.GetComponentsInParent<CanvasGroup>();
+        float alpha = 1f;
+        for (int i = 0; i < groups.Length; i++)
+        {
+            var cg = groups[i];
+            if (cg == null || !cg.enabled) continue;
+            alpha *= cg.alpha;
+            if (cg.ignoreParentGroups) break;
+        }
+        return alpha >= 0.1f;
+    }
+
     public static void Scan(float now, IntPtr ownCanvas)
     {
         if (now < _nextScan) return;
         _nextScan = now + ScanSeconds;
         Boxes.Clear();
-        _bar = null;
         float sw = Screen.width, sh = Screen.height;
         try
         {
+            _bar = HealthBar(now);
+            _barName = _bar != null ? "PlayerHealthDisplay" : "";
             var all = UObject.FindObjectsOfType<Graphic>();
-            float best = 0f;
             foreach (var g in all)
             {
                 if (g == null || !g.isActiveAndEnabled) continue;
-                if (g.color.a < 0.05f) continue;
+                if (!Visible(g)) continue;
                 var canvas = g.canvas;
                 if (canvas == null) continue;
                 var root = canvas.rootCanvas;
                 if (root == null || root.Pointer == ownCanvas || !root.isActiveAndEnabled) continue;
                 if (root.renderMode == RenderMode.WorldSpace) continue;
-                var cam = root.renderMode == RenderMode.ScreenSpaceCamera ? root.worldCamera : null;
-                var rt = g.rectTransform;
-                var r = rt.rect;
-                Vector2 a = ToScreen(rt.TransformPoint(new Vector3(r.xMin, r.yMin, 0f)), cam);
-                Vector2 b = ToScreen(rt.TransformPoint(new Vector3(r.xMax, r.yMax, 0f)), cam);
-                var box = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+                var sb = ScreenBox(g.rectTransform);
+                if (sb == null) continue;
+                var box = sb.Value;
                 if (box.width < 4f || box.height < 4f) continue;
                 if (box.xMax < 0f || box.yMax < 0f || box.xMin > sw || box.yMin > sh) continue;
-                // Full-screen overlays, fades and wide background strips are not "something in the way".
-                if (box.width * box.height > sw * sh * 0.25f || box.width > sw * 0.85f) continue;
+                // Like the Minimap: anything bigger than 40% of the screen either way is a backdrop or a long bar
+                // (the XP bar along the bottom edge), not a panel in the way.
+                if (box.width > sw * 0.4f || box.height > sh * 0.4f) continue;
                 Boxes.Add(new Box { R = box, Name = g.gameObject.name });
 
-                // The health bar: long, thin, low, roughly centred.
-                if (box.yMax < sh * 0.3f && box.width >= sw * 0.25f && box.height <= sh * 0.12f
-                    && Mathf.Abs(box.center.x - sw / 2f) < sw * 0.15f && box.width > best)
-                {
-                    best = box.width;
-                    _bar = box;
-                    _barName = g.gameObject.name;
-                }
             }
         }
         catch (Exception ex)
         {
             _nextScan = now + 10f;
+            _bar = null;
             ModLog.ErrorThrottled("hud-scan", ex, now, 60f);
         }
     }

@@ -128,9 +128,9 @@ internal static class BuffHud
         float px = k * scale;
         // the row's footprint: icons plus the seconds text under them
         float w = Math.Max(width, IconSize) * px;
-        float h = (IconSize + 30f) * px;
+        float h = IconSize * px;
         var c = HudPlacer.Place(w, h, px);
-        var target = new Vector2(c.x, c.y + 15f * px) / k; // icon centre sits above the seconds text
+        var target = c / k;
         if (!_placed || Mine.Count == 0)
         {
             _placed = true;
@@ -145,7 +145,7 @@ internal static class BuffHud
 
         // The pickup banner stays centred, just above the bar, clear of the icons.
         var bar = HudPlacer.Bar;
-        float by = bar != null ? bar.Value.yMax / k + 120f : 260f;
+        float by = bar != null ? bar.Value.yMax / k + 190f : 260f;
         _bannerBase = new Vector2(Screen.width / 2f / k, by) - _at;
     }
 
@@ -235,9 +235,10 @@ internal static class BuffHud
         s.Ring.fillOrigin = (int)Image.Origin360.Top;
         s.Ring.fillClockwise = false;
         s.Icon = NewImage(go, "Icon", "disc", IconSize * 0.62f);
+        // seconds left as a badge in the lower-right corner, like the level number on the game's spell slots
         s.Seconds = NewText(rt, "Seconds", 22f);
-        s.Seconds.rectTransform.sizeDelta = new Vector2(IconSize, 26f);
-        s.Seconds.rectTransform.anchoredPosition = new Vector2(0f, -IconSize * 0.5f - 12f);
+        s.Seconds.rectTransform.sizeDelta = new Vector2(IconSize * 0.6f, 26f);
+        s.Seconds.rectTransform.anchoredPosition = new Vector2(IconSize * 0.34f, -IconSize * 0.36f);
         if (_font != null) s.Seconds.font = _font;
         Slots.Add(s);
         return s;
