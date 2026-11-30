@@ -98,6 +98,9 @@ internal static class Models
     {
         TrinketKind.SwiftFeather => "feather",
         TrinketKind.HasteRune => "rune",
+        TrinketKind.GiantCap => "cap",
+        TrinketKind.LuckyClover => "clover",
+        TrinketKind.GoldPouch => "pouch",
         _ => null,
     };
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.5
+- Giant Cap, Lucky Clover and Gold Pouch are now 3D models too (Meshy, reduced to 3,000 triangles each). Only the Ward Charm and Mana Spring are still orbs.
+
 ## 0.1.4
 - Swift Feather and Haste Rune are now 3D models (made in Meshy) instead of orbs: they float facing the camera, sway gently, and keep a soft glow in their colour behind them. The other five stay orbs until their models are done. `Look.UseModels = false` brings the orbs back.
 - The HUD placement no longer uses a lookup that can fail in this game.
