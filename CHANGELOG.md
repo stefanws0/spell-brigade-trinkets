@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+- The buff icons no longer sit on top of the health and spell bar. They now go beside the game's health bar (right side by default, `Look.HudSide` to switch), and slide further out on their own when other HUD art is in that spot.
+- The pickup banner sits centred just above the bar.
+- Debug screenshots (Ctrl+F11 and the automatic ones) work again.
+
 ## 0.1.0
 
 - First version: Swift Feather, Haste Rune, Giant Cap, Ward Charm, Mana Spring, Lucky Clover and Gold Pouch.

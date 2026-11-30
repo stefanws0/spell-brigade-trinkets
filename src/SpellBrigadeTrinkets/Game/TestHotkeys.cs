@@ -22,6 +22,7 @@ internal static class TestHotkeys
     public static void Update(float now)
     {
         if (!ModConfig.TestHotkeys.Value) return;
+        Finish();
         if (_shootAt > 0f && now >= _shootAt)
         {
             _shootAt = -1f;
@@ -55,19 +56,62 @@ internal static class TestHotkeys
         _shootTag = tag;
     }
 
+    private static RenderTexture? _shot;
+    private static string _shotFile = "";
+    private static int _readFrame;
+
+    /// <summary>
+    /// The plain ScreenCapture.CaptureScreenshot(path) is broken in this game's interop (MissingMethodException), so
+    /// the screen (UI included) is captured into a render texture at the end of this frame and saved on the next one.
+    /// </summary>
     private static void Shoot(string tag)
     {
+        if (_shot != null) return; // one at a time
         try
         {
             var dir = Path.Combine(Paths.BepInExRootPath, "TrinketsCaptures");
             Directory.CreateDirectory(dir);
-            var file = Path.Combine(dir, $"tk_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{tag}.png");
-            ScreenCapture.CaptureScreenshot(file);
-            ModLog.Info($"Debug capture -> {file}");
+            _shotFile = Path.Combine(dir, $"tk_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{tag}.png");
+            _shot = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+            ScreenCapture.CaptureScreenshotIntoRenderTexture(_shot);
+            _readFrame = Time.frameCount + 1;
         }
         catch (Exception ex)
         {
+            Drop();
             ModLog.WarnOnce("capture", $"Debug capture failed: {ex.GetType().Name}: {ex.Message}");
         }
+    }
+
+    /// <summary>Called every frame: saves a capture taken last frame.</summary>
+    public static void Finish()
+    {
+        if (_shot == null || Time.frameCount < _readFrame) return;
+        var prev = RenderTexture.active;
+        try
+        {
+            RenderTexture.active = _shot;
+            var tex = new Texture2D(_shot.width, _shot.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, _shot.width, _shot.height), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(_shotFile, ImageConversion.EncodeToPNG(tex));
+            UnityEngine.Object.Destroy(tex);
+            ModLog.Info($"Debug capture -> {_shotFile} (may be upside down on DirectX).");
+        }
+        catch (Exception ex)
+        {
+            ModLog.WarnOnce("capture-save", $"Debug capture failed to save: {ex.GetType().Name}: {ex.Message}");
+        }
+        finally
+        {
+            RenderTexture.active = prev;
+            Drop();
+        }
+    }
+
+    private static void Drop()
+    {
+        if (_shot != null) UnityEngine.Object.Destroy(_shot);
+        _shot = null;
     }
 }

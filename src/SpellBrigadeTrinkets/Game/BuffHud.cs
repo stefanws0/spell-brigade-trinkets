@@ -10,7 +10,7 @@ using UnityEngine.UI;
 using UObject = UnityEngine.Object;
 
 /// <summary>
-/// The mod's own screen-space canvas: a row of icons for your active trinket buffs, bottom centre above the spell bar,
+/// The mod's own screen-space canvas: a row of icons for your active trinket buffs, beside the game's health bar (see HudPlacer),
 /// each with a ring that empties as the buff runs out and the seconds left; plus a short banner when you (or a
 /// teammate, for team trinkets) pick one up. Text uses the font most of the game's own text uses (as Coop Pause does).
 /// </summary>
@@ -36,11 +36,15 @@ internal static class BuffHud
 
     private static GameObject? _root;
     private static RectTransform? _row;
+    private static Canvas? _canvas;
+    private static Vector2 _at;
+    private static bool _placed;
     private static TextMeshProUGUI? _banner;
     private static readonly List<Slot> Slots = new();
     private static readonly List<ShownBuff> Mine = new();
     private static float _bannerStart = -10f;
     private static Color _bannerColor = Color.white;
+    private static Vector2 _bannerBase = new(0f, 80f);
     private static TMP_FontAsset? _font;
     private static float _nextFontTry;
 
@@ -64,8 +68,7 @@ internal static class BuffHud
         if (_font == null && now >= _nextFontTry) TryGameFont(now);
 
         float scale = ModConfig.HudScale.Value;
-        _row!.anchoredPosition = new Vector2(0f, ModConfig.HudBottom.Value);
-        _row.localScale = Vector3.one * scale;
+        _row!.localScale = Vector3.one * scale;
 
         Mine.Clear();
         float t = Time.time;
@@ -74,6 +77,8 @@ internal static class BuffHud
         Mine.Sort((a, b) => ((int)a.Kind).CompareTo((int)b.Kind));
 
         float width = Mine.Count * IconSize + Math.Max(0, Mine.Count - 1) * Gap;
+        bool bannerUp = now - _bannerStart <= BannerSeconds || ClientView.Banners.Count > 0;
+        if (Mine.Count > 0 || bannerUp) Place(now, width, scale);
         for (int i = 0; i < Math.Max(Mine.Count, Slots.Count); i++)
         {
             if (i >= Mine.Count)
@@ -115,6 +120,35 @@ internal static class BuffHud
         Banner(now);
     }
 
+    /// <summary>Puts the row beside the game's health bar, sliding aside smoothly when other HUD art takes the spot.</summary>
+    private static void Place(float now, float width, float scale)
+    {
+        float k = _canvas != null && _canvas.scaleFactor > 0f ? _canvas.scaleFactor : Screen.height / 1080f;
+        HudPlacer.Scan(now, _root!.GetComponent<Canvas>().Pointer);
+        float px = k * scale;
+        // the row's footprint: icons plus the seconds text under them
+        float w = Math.Max(width, IconSize) * px;
+        float h = (IconSize + 30f) * px;
+        var c = HudPlacer.Place(w, h, px);
+        var target = new Vector2(c.x, c.y + 15f * px) / k; // icon centre sits above the seconds text
+        if (!_placed || Mine.Count == 0)
+        {
+            _placed = true;
+            _at = target;
+        }
+        else
+        {
+            _at = Vector2.Lerp(_at, target, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime));
+        }
+
+        _row!.anchoredPosition = _at;
+
+        // The pickup banner stays centred, just above the bar, clear of the icons.
+        var bar = HudPlacer.Bar;
+        float by = bar != null ? bar.Value.yMax / k + 120f : 260f;
+        _bannerBase = new Vector2(Screen.width / 2f / k, by) - _at;
+    }
+
     private static void Banner(float now)
     {
         if (ClientView.Banners.Count > 0 && now - _bannerStart > 0.8f)
@@ -137,7 +171,9 @@ internal static class BuffHud
         var c = _bannerColor;
         c.a = a;
         _banner.color = c;
-        _banner.rectTransform.anchoredPosition = new Vector2(0f, IconSize * 0.5f + 34f + 10f * Mathf.Clamp01(age / 0.3f));
+        // relative to the row, which is scaled; undo the scale so the banner lands where Place wanted it
+        float sc = Math.Max(0.01f, ModConfig.HudScale.Value);
+        _banner.rectTransform.anchoredPosition = (_bannerBase + new Vector2(0f, 10f * Mathf.Clamp01(age / 0.3f))) / sc;
     }
 
     private static bool Ensure(float now)
@@ -150,6 +186,7 @@ internal static class BuffHud
             _root.layer = UiLayer;
             UObject.DontDestroyOnLoad(_root);
             var canvas = _root.AddComponent<Canvas>();
+            _canvas = canvas;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SortingOrder;
             var scaler = _root.AddComponent<CanvasScaler>();
@@ -161,7 +198,7 @@ internal static class BuffHud
             rowGo.layer = UiLayer;
             rowGo.transform.SetParent(_root.transform, false);
             _row = rowGo.AddComponent<RectTransform>();
-            _row.anchorMin = _row.anchorMax = new Vector2(0.5f, 0f);
+            _row.anchorMin = _row.anchorMax = Vector2.zero; // positioned in canvas units from the bottom-left corner
             _row.pivot = new Vector2(0.5f, 0.5f);
             _row.sizeDelta = new Vector2(10f, IconSize);
 

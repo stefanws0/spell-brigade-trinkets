@@ -20,6 +20,7 @@ internal static class ModConfig
     public static ConfigEntry<bool> ShowHud = null!;
     public static ConfigEntry<float> HudScale = null!;
     public static ConfigEntry<float> HudBottom = null!;
+    public static ConfigEntry<string> HudSide = null!;
     public static ConfigEntry<bool> WizardGlow = null!;
     public static ConfigEntry<bool> LogEffects = null!;
     public static ConfigEntry<bool> TestHotkeys = null!;
@@ -64,8 +65,11 @@ internal static class ModConfig
         ShowHud = cfg.Bind("Look", "ShowHud", true, "Icons with a timer ring for your active trinket buffs, plus a short banner on pickup.");
         HudScale = cfg.Bind("Look", "HudScale", 1f,
             new ConfigDescription("Size of the buff icons.", new AcceptableValueRange<float>(0.5f, 3f)));
-        HudBottom = cfg.Bind("Look", "HudBottom", 150f,
-            new ConfigDescription("Distance of the buff icons from the bottom of the screen (pixels at 1080p).",
+        HudSide = cfg.Bind("Look", "HudSide", "Right",
+            new ConfigDescription("Which side of the game's health/spell bar the buff icons sit on. They slide further out by themselves when other HUD art is in the way.",
+                new AcceptableValueList<string>("Right", "Left")));
+        HudBottom = cfg.Bind("Look", "HudBottom", 60f,
+            new ConfigDescription("Only used when the game's health bar can't be found: distance of the buff icons from the bottom of the screen (pixels at 1080p).",
                 new AcceptableValueRange<float>(0f, 1000f)));
         WizardGlow = cfg.Bind("Look", "WizardGlow", true, "A soft glow in the buff's colour under every buffed wizard (yours and your teammates').");
 
