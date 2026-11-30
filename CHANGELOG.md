@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.11
+- Trinket size now comes from the potion's (or magnet's) own model alone: 0.1.10 still added the potion's respawn ring, which made trinkets about 1.5x the bottle. Parts the game hasn't drawn yet are ignored instead of stretching the measurement.
+
 ## 0.1.10
 - Fixed trinkets being sized far too big (the self-test measured 3.64 units): the measuring now takes the potion's or magnet's own model (its most detailed solid mesh) and skips glow, magic and other effect meshes around it, and anything much bigger than the model. It logs every part it looked at.
 

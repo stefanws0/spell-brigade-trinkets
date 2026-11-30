@@ -79,31 +79,19 @@ internal static class PickupScale
                 parts.Add(($"{r.gameObject.name} ({shader})", rb, verts, why == "", why));
             }
 
-            // The pickup's own model: the solid part with the most vertices; other solid parts only count when they
-            // are not much bigger than it (a glow shell or aura mesh around the potion is).
+            // The pickup's own model: the solid part with the most vertices, alone. Its other parts are effects (the
+            // potion's respawn ring and glow quad made the union 1.22 against a ~0.8 bottle in self-test round 2).
+            // Parts the game hasn't drawn yet report empty bounds at the origin: those wait for the next sample.
             int main = -1;
             for (int i = 0; i < parts.Count; i++)
-                if (parts[i].Used && (main < 0 || parts[i].Verts > parts[main].Verts)) main = i;
+                if (parts[i].Used && Longest(parts[i].B) > 0.01f && (main < 0 || parts[i].Verts > parts[main].Verts)) main = i;
             if (main < 0)
             {
                 LogParts(what, parts, null);
                 continue;
             }
 
-            float mainLongest = Longest(parts[main].B);
             var b = parts[main].B;
-            for (int i = 0; i < parts.Count; i++)
-            {
-                if (i == main || !parts[i].Used) continue;
-                if (Longest(parts[i].B) > mainLongest * 1.3f)
-                {
-                    parts[i] = (parts[i].Name, parts[i].B, parts[i].Verts, false, "bigger than the main model");
-                    continue;
-                }
-
-                b.Encapsulate(parts[i].B);
-            }
-
             float longest = Longest(b);
             LogParts(what, parts, longest);
             if (longest < 0.05f || longest > 2f) continue;
@@ -113,7 +101,7 @@ internal static class PickupScale
                 _measured = longest;
                 var size = b.size;
                 ModLog.Info(FormattableString.Invariant(
-                    $"Trinkets sized like the game's {what}: {size.x:0.00} x {size.y:0.00} x {size.z:0.00} units, longest side {longest:0.00}."));
+                    $"Trinkets sized like the game's {what} (its model '{parts[main].Name}'): {size.x:0.00} x {size.y:0.00} x {size.z:0.00} units, longest side {longest:0.00}."));
             }
 
             return true;
@@ -129,11 +117,12 @@ internal static class PickupScale
     /// <summary>Once per pickup kind: every renderer looked at, with its size and whether it counted.</summary>
     private static void LogParts(string what, System.Collections.Generic.List<(string Name, Bounds B, int Verts, bool Used, string Why)> parts, float? longest)
     {
-        if (!Logged.Add(what)) return;
+        // log once per pickup kind, but only a sample that found something (early ones can be undrawn)
+        if (longest == null || !Logged.Add(what)) return;
         var sb = new System.Text.StringBuilder($"Measuring the game's {what}: ");
         sb.Append(longest == null ? "no solid model found" : FormattableString.Invariant($"longest side {longest:0.00}"));
         foreach (var p in parts)
-            sb.Append(FormattableString.Invariant($"\n    {(p.Used ? "used" : "skipped")} {p.Name}: {p.B.size.x:0.00} x {p.B.size.y:0.00} x {p.B.size.z:0.00}, {p.Verts} verts{(p.Why != "" ? ", " + p.Why : "")}"));
+            sb.Append(FormattableString.Invariant($"\n    {(p.Used ? "solid" : "skipped")} {p.Name}: {p.B.size.x:0.00} x {p.B.size.y:0.00} x {p.B.size.z:0.00}, {p.Verts} verts{(p.Why != "" ? ", " + p.Why : "")}"));
         ModLog.Info(sb.ToString());
     }
 }
