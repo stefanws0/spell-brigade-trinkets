@@ -47,6 +47,38 @@ internal static class EffectBindings
         return (players, covered);
     }
 
+    /// <summary>A particle system on the effect player that never shows anything (emission and renderer off).</summary>
+    private static UnityEngine.ParticleSystem? QuietEffect(PickupBuffEffectPlayer p)
+    {
+        try
+        {
+            var t = p.transform.Find("TrinketsQuietEffect");
+            if (t != null)
+            {
+                var have = t.GetComponent<UnityEngine.ParticleSystem>();
+                if (have != null) return have;
+            }
+
+            var go = new UnityEngine.GameObject("TrinketsQuietEffect");
+            go.transform.SetParent(p.transform, false);
+            var ps = go.AddComponent<UnityEngine.ParticleSystem>();
+            ps.Stop(true, UnityEngine.ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.maxParticles = 0;
+            var emission = ps.emission;
+            emission.enabled = false;
+            var r = go.GetComponent<UnityEngine.ParticleSystemRenderer>();
+            if (r != null) r.enabled = false;
+            return ps;
+        }
+        catch (Exception ex)
+        {
+            ModLog.WarnOnce("quiet-effect", $"Could not make a silent buff effect; reusing the game's. {ex.GetBaseException().Message}");
+            return null;
+        }
+    }
+
     public static void Update(float now)
     {
         if (now < _next) return;
@@ -101,7 +133,11 @@ internal static class EffectBindings
                         list.Add(donor);
                         index = list.Count - 1;
                     }
-                    if (!StructSlot.Write(list.Pointer, index, (int)stat, donor.Effect.Pointer, out var why))
+                    // The donor's particles carry the game's own buff emblem (cast speed), which read wrong on a Mana
+                    // Spring or Giant Cap (Stefan, 30 Nov), so these stats get a silent effect: the trinket's own ring
+                    // at the wizard's feet and the pickup burst are the visuals.
+                    var quiet = QuietEffect(p);
+                    if (!StructSlot.Write(list.Pointer, index, (int)stat, (quiet ?? donor.Effect).Pointer, out var why))
                     {
                         ModLog.Warn($"Could not add the {stat} buff effect: {why}.");
                         _next = now + 1e9f; // never retry a layout we do not understand
@@ -115,7 +151,7 @@ internal static class EffectBindings
                 var fresh = p.statEffects;
                 for (int i = 0; i < fresh.Count; i++) after.Add((Enum.IsDefined(typeof(StatType), fresh[i].StatType) ? fresh[i].StatType.ToString() : "broken") + (fresh[i].Effect != null ? "" : "(no effect)"));
                 if (_logs++ < 8)
-                    ModLog.Info($"Buff effects on '{p.gameObject.name}' ({(p.gameObject.scene.IsValid() ? "in the level" : "prefab")}): had [{string.Join(", ", names)}], added [{string.Join(", ", added)}] (reusing the {donor!.StatType} effect); list now [{string.Join(", ", after)}].");
+                    ModLog.Info($"Buff effects on '{p.gameObject.name}' ({(p.gameObject.scene.IsValid() ? "in the level" : "prefab")}): had [{string.Join(", ", names)}], added [{string.Join(", ", added)}] (silent effect, {donor!.StatType} as fallback); list now [{string.Join(", ", after)}].");
             }
         }
         catch (Exception ex)

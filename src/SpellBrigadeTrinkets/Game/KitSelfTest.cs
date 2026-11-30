@@ -22,7 +22,7 @@ internal static class KitSelfTest
         try
         {
             Add("pickup size", 700, MeasureSize);
-            Add("all seven on the ground", 710, DropAll);
+            Add("all trinkets on the ground", 710, DropAll);
             Add("buff icons and counter", 720, PickUpAndCheckHud);
             ModLog.Info("Self-test steps registered with the Test Kit.");
         }
@@ -65,8 +65,8 @@ internal static class KitSelfTest
         var (shownAll, modelsAll) = OrbRenderer.Census();
         int shown = shownAll - shown0, models = modelsAll - models0;
         Mark($"lying trinkets drawn: {shownAll} ({shown0} already there), as 3D models: {modelsAll} ({models0} already there)");
-        Check(shown == 7, $"7 trinkets added by the test drop ({shown})");
-        Check(models == 7, $"all 7 are 3D models, the Ward Charm included ({models})");
+        Check(shown == Trinkets.All.Length, $"{Trinkets.All.Length} trinkets added by the test drop ({shown})");
+        Check(models == Trinkets.All.Length, $"all {Trinkets.All.Length} are 3D models, the Jackpot Coin included ({models})");
         bool beams = AppDomain.CurrentDomain.GetAssemblies().Any(x => x.GetName().Name == "SpellBrigadeLootBeams");
         if (beams) Check(LootBeamsLink.Linked, "Loot Beams 0.3.0+ found, trinkets report their beams to it");
         else Mark("Loot Beams not installed, no beam check");

@@ -148,7 +148,10 @@ internal static class HostDirector
         if (kind == null)
         {
             var weights = new List<(TrinketKind, float)>();
-            foreach (var d in Trinkets.All) weights.Add((d.Kind, ModConfig.Tuning(d.Kind).Weight));
+            bool gamble = GambleLink.CanGamble(Time.time);
+            foreach (var d in Trinkets.All)
+                if (d.Kind != TrinketKind.JackpotCoin || gamble)
+                    weights.Add((d.Kind, ModConfig.Tuning(d.Kind).Weight));
             kind = TrinketRules.Pick(weights, Rng.NextDouble());
             if (kind == null) return;
         }

@@ -10,6 +10,7 @@ public enum TrinketKind
     ManaSpring = 4,
     LuckyClover = 5,
     GoldPouch = 6,
+    JackpotCoin = 7,
 }
 
 /// <summary>What a trinket does when picked up.</summary>
@@ -87,6 +88,9 @@ public static class Trinkets
             "Rerolls", "+{0} reroll this mission"),
         new(TrinketKind.GoldPouch, "Gold Pouch", "pouch", "#FFC93C", TrinketEffect.PermanentStat, TrinketTarget.Team,
             "", "Team: +{0} gold"),
+        // Arcane Row's Gamble jackpot coin (Stefan's Meshy model): one more pull on the slot machine this mission.
+        new(TrinketKind.JackpotCoin, "Jackpot Coin", "coin", "#FF5FA2", TrinketEffect.PermanentStat, TrinketTarget.Picker,
+            "", "+{0} Gamble pull"),
     };
 
     public static TrinketDef Of(TrinketKind kind) => All[(int)kind];

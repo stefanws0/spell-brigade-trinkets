@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22
+- New trinket: the Jackpot Coin (Stefan's Meshy jackpot coin from Arcane Row's Gamble). Picking it up gives one more pull on the Gamble slot machine this mission. It only drops while the host has Gamble (Arcane Row 0.6.0 with GambleApi); a wizard without Gamble who picks one up gets 40 gold instead.
+- Mana Spring and Giant Cap no longer flash the game's cast-speed emblem on the wizard: they get a silent buff effect, and the trinket's own ring and pickup burst show them.
+- TrinketsApi.Pickups for other mods (the Minimap): the trinkets on the ground with position, colour, icon and name.
+
 ## 0.1.21
 - Buff icons now follow the game's own spell slots: a black disc, a thin glowing ring in the trinket colour that empties as the buff runs out, and a single-colour painted glyph (feather, rune, mushroom, shield charm, spring, clover, pouch) tinted the same colour.
 

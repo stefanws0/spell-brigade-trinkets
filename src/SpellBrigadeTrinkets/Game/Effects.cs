@@ -111,6 +111,29 @@ internal static class Effects
         var def = Trinkets.Of(kind);
         try
         {
+            if (kind == TrinketKind.JackpotCoin)
+            {
+                int pulls = Math.Max(1, (int)Math.Round(amount));
+                int given = 0;
+                for (int i = 0; i < pulls; i++)
+                    if (GambleLink.AddPull(now)) given++;
+                if (given > 0)
+                {
+                    ModLog.Info($"Jackpot Coin: +{given} Gamble pull(s).");
+                    return;
+                }
+
+                // no Gamble on this wizard: the coin is still worth something
+                var me = LocalPlayer.Instance;
+                if (me != null)
+                {
+                    me.AddGold(40);
+                    ModLog.Info("Jackpot Coin: no Gamble here, +40 gold instead.");
+                }
+
+                return;
+            }
+
             if (kind == TrinketKind.GoldPouch)
             {
                 var lp = LocalPlayer.Instance;

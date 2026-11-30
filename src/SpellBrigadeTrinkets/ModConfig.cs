@@ -61,6 +61,9 @@ internal static class ModConfig
         Item(cfg, TrinketKind.ManaSpring, 100f, "Percent extra mana (XP) for every wizard.", 25f, 8f);
         Item(cfg, TrinketKind.LuckyClover, 1f, "Extra rerolls, kept for the rest of the mission.", 0f, 5f);
         Item(cfg, TrinketKind.GoldPouch, 40f, "Gold for every wizard, added straight away.", 0f, 5f);
+        Item(cfg, TrinketKind.JackpotCoin, 1f,
+            "Extra pulls on Arcane Row's Gamble slot machine this mission. Only drops while the host has Gamble; a wizard without Gamble who picks one up gets 40 gold instead.",
+            0f, 4f);
         Migrate(cfg);
 
         OrbSize = cfg.Bind("Look", "OrbSize", 1f,
