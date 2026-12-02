@@ -33,6 +33,7 @@ public class TrinketsRunner : MonoBehaviour
         }
         catch (Exception ex) { ModLog.ErrorThrottled("view", ex, now); }
 
+        try { if (!Preload.Done && Players.Local == null) Preload.Step(); } catch (Exception ex) { ModLog.ErrorThrottled("preload", ex, now); }
         try { EffectBindings.Update(now); } catch (Exception ex) { ModLog.ErrorThrottled("bindings", ex, now); }
         try { PickupScale.Update(now); } catch (Exception ex) { ModLog.ErrorThrottled("pickup-size", ex, now); }
         try { OrbRenderer.Render(now); } catch (Exception ex) { ModLog.ErrorThrottled("orbs", ex, now); }

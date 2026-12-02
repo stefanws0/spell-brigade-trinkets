@@ -27,6 +27,7 @@ internal static class HudPlacer
 
     private static readonly List<Box> Boxes = new();
     private static readonly List<Graphic> _graphics = new();
+    private static readonly List<Graphic> _candidates = new();
     private static bool _rescan = true;
     private static int _scanW, _scanH;
 
@@ -156,7 +157,8 @@ internal static class HudPlacer
             _barName = _bar != null ? "PlayerHealthDisplay" : "";
             // The level-wide search for HUD graphics (several ms, a dropped frame on weak laptops) runs only when the
             // buff row changes or the screen size does; in between the cached pieces are just measured again.
-            if (_rescan || _graphics.Count == 0 || Screen.width != _scanW || Screen.height != _scanH)
+            bool full = _rescan || Screen.width != _scanW || Screen.height != _scanH;
+            if (full)
             {
                 _rescan = false;
                 _scanW = Screen.width;
@@ -166,8 +168,12 @@ internal static class HudPlacer
                     if (g != null) _graphics.Add(g);
             }
 
+            // after a full pass only the pieces that were in the lower half of the screen are measured again
+            // (a few dozen instead of every UI graphic in the level)
+            var pass = full ? _graphics : _candidates;
+            if (full) _candidates.Clear();
             int failed = 0;
-            foreach (var g in _graphics)
+            foreach (var g in pass)
             {
                 try
                 {
@@ -187,6 +193,7 @@ internal static class HudPlacer
                     // Like the Minimap: anything bigger than 40% of the screen either way is a backdrop or a long bar
                     // (the XP bar along the bottom edge), not a panel in the way.
                     if (box.width > sw * 0.4f || box.height > sh * 0.4f) continue;
+                    if (full) _candidates.Add(g);
                     if (!Visible(g)) continue; // last: walks up the hierarchy
                     Boxes.Add(new Box { R = box, Name = g.gameObject.name });
                 }
@@ -195,6 +202,7 @@ internal static class HudPlacer
                     if (failed++ == 0) ModLog.WarnOnce("hud-scan-item", $"One HUD piece could not be measured ({ex.GetType().Name}: {ex.Message}); skipped.");
                 }
             }
+            if (full) _graphics.Clear(); // only the candidates are kept
         }
         catch (Exception ex)
         {

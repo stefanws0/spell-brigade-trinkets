@@ -191,7 +191,7 @@ internal static class PickupFx
             {
                 emblems++;
                 // the glyph is cream, painted: tint it like the HUD slot's glyph so it reads as the trinket's symbol
-                main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(target, Color.white, 0.35f) * Intensity(main.startColor.color));
+                main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(target, Color.white, 0.2f) * Intensity(main.startColor.color));
                 var sheet = ps.textureSheetAnimation;
                 if (sheet.enabled) sheet.enabled = false;
                 // the game's symbol sits at head height and hides in tall hats (Horatio's hourglass): lift it clear
@@ -282,7 +282,7 @@ internal static class PickupFx
         Color.RGBToHSV(new Color(c.r / k, c.g / k, c.b / k), out _, out var s, out var v);
         Color.RGBToHSV(target, out var th, out var ts, out _);
         // white-hot cores stay white, coloured parts take the trinket's own saturation
-        float ns = ts * Mathf.Clamp01(s / 0.55f);
+        float ns = ts * Mathf.Clamp01(s / 0.3f);
         var o = Color.HSVToRGB(th, ns, v) * k;
         o.a = c.a;
         return o;

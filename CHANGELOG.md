@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.31
+- Trinket models and pictures are built outside missions (menus, hub, loading), one per frame, instead of all at once when the first trinkets drop (a 485 ms frame in testing).
+- HUD placement re-measures only the HUD pieces in the lower half of the screen between full passes (fewer slow frames while a buff is shown).
+- Pickup effect: stronger trinket colour on the symbol and on the slash ring and blast.
+
 ## 0.1.30
 - No more level-wide object searches on timers (each one walks 200k+ objects, a dropped frame on weaker laptops):
   - wizards come from the game's own player list (GameplayPlayerManager.Identities), entries kept between lookups;
