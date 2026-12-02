@@ -78,7 +78,7 @@ internal static class PickupFx
         {
             var player = Players.Find(client);
             if (player?.Body == null) return false;
-            var fx = EffectPlayerOf(player.Body);
+            var fx = Players.EffectPlayer(player);
             if (fx == null) return false;
             var donor = DonorEffect(fx, DonorStat(kind));
             if (donor == null) return false;
@@ -134,19 +134,6 @@ internal static class PickupFx
     /// <summary>Which of the game's buff effects the trinket's effect is made from (Look.PickupFxDonor).</summary>
     private static StatType DonorStat(TrinketKind kind) =>
         Enum.TryParse<StatType>(ModConfig.PickupFxDonor.Value, true, out var s) ? s : StatType.MovementSpeed;
-
-    public static PickupBuffEffectPlayer? EffectPlayerOf(Transform body)
-    {
-        PickupBuffEffectPlayer? best = null;
-        float bestD = 4f * 4f;
-        foreach (var p in UObject.FindObjectsOfType<PickupBuffEffectPlayer>())
-        {
-            if (p == null) continue;
-            float d = (p.transform.position - body.position).sqrMagnitude;
-            if (d < bestD) { bestD = d; best = p; }
-        }
-        return best;
-    }
 
     public static ParticleSystem? DonorEffect(PickupBuffEffectPlayer p, StatType want)
     {

@@ -26,6 +26,12 @@ internal static class HudPlacer
     }
 
     private static readonly List<Box> Boxes = new();
+    private static readonly List<Graphic> _graphics = new();
+    private static bool _rescan = true;
+    private static int _scanW, _scanH;
+
+    /// <summary>The buff row changed (a buff started or ended): look for HUD pieces again on the next scan.</summary>
+    public static void Rescan() => _rescan = true;
     private static Rect? _bar;
     private static string _barName = "";
     private static float _nextScan;
@@ -47,6 +53,7 @@ internal static class HudPlacer
 
     private static PlayerHealthDisplay? _health;
     private static float _nextHealthLookup;
+    private static int _healthTries;
     private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> Corners = new(4);
 
     /// <summary>
@@ -57,11 +64,13 @@ internal static class HudPlacer
     {
         try
         {
-            if (_health == null || _health.WasCollected || !_health.isActiveAndEnabled)
+            if (_health != null && _health.WasCollected) _health = null;
+            if (_health != null && !_health.isActiveAndEnabled) return null; // hidden for now: keep it, no new search
+            if (_health == null)
             {
-                _health = null;
+                // level-wide search: only until found, backing off (1, 2, 4 ... 30 s) so a missing bar costs nothing
                 if (now < _nextHealthLookup) return null;
-                _nextHealthLookup = now + 1f;
+                _nextHealthLookup = now + Mathf.Min(30f, Mathf.Pow(2f, _healthTries++));
                 var found = UObject.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<PlayerHealthDisplay>());
                 foreach (var o in found)
                 {
@@ -69,6 +78,7 @@ internal static class HudPlacer
                     if (h != null && h.isActiveAndEnabled) { _health = h; break; }
                 }
                 if (_health == null) return null;
+                _healthTries = 0;
             }
 
             Rect? r = null;
@@ -144,13 +154,24 @@ internal static class HudPlacer
         {
             _bar = HealthBar(now);
             _barName = _bar != null ? "PlayerHealthDisplay" : "";
-            var all = UObject.FindObjectsOfType<Graphic>();
+            // The level-wide search for HUD graphics (several ms, a dropped frame on weak laptops) runs only when the
+            // buff row changes or the screen size does; in between the cached pieces are just measured again.
+            if (_rescan || _graphics.Count == 0 || Screen.width != _scanW || Screen.height != _scanH)
+            {
+                _rescan = false;
+                _scanW = Screen.width;
+                _scanH = Screen.height;
+                _graphics.Clear();
+                foreach (var g in UObject.FindObjectsOfType<Graphic>())
+                    if (g != null) _graphics.Add(g);
+            }
+
             int failed = 0;
-            foreach (var g in all)
+            foreach (var g in _graphics)
             {
                 try
                 {
-                    if (g == null || !g.isActiveAndEnabled) continue;
+                    if (g == null || g.WasCollected || !g.isActiveAndEnabled) continue;
                     var canvas = g.canvas;
                     if (canvas == null) continue;
                     var root = canvas.rootCanvas;

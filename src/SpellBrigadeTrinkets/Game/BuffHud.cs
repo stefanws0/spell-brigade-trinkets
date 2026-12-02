@@ -57,6 +57,8 @@ internal static class BuffHud
     private static Vector2 _bannerBase = new(0f, 80f);
     private static TMP_FontAsset? _font;
     private static float _nextFontTry;
+    private static int _fontTries;
+    private static int _rowKey;
 
     /// <summary>Self-test: the counters on screen right now (trinket, digits shown, seconds left).</summary>
     public static List<(TrinketKind Kind, string Shown, float Left)> Counters()
@@ -85,7 +87,8 @@ internal static class BuffHud
 
         if (!Ensure(now)) return;
         if (!_root!.activeSelf) _root.SetActive(true);
-        if (_font == null && now >= _nextFontTry) TryGameFont(now);
+        // a level-wide text search: a few tries only, then the default font stays
+        if (_font == null && now >= _nextFontTry && _fontTries < 5) { _fontTries++; TryGameFont(now); }
 
         float scale = ModConfig.HudScale.Value;
         _row!.localScale = Vector3.one * scale;
@@ -178,6 +181,9 @@ internal static class BuffHud
     private static void Place(float now, float width, float scale)
     {
         float k = _canvas != null && _canvas.scaleFactor > 0f ? _canvas.scaleFactor : Screen.height / 1080f;
+        int key = Mine.Count;
+        foreach (var m in Mine) key = key * 31 + (int)m.Kind + 1;
+        if (key != _rowKey) { _rowKey = key; HudPlacer.Rescan(); }
         HudPlacer.Scan(now, _root!.GetComponent<Canvas>().Pointer);
         float px = k * scale;
         // the row's footprint: icons plus the seconds text under them

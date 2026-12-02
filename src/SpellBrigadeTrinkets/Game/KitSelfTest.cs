@@ -95,7 +95,7 @@ internal static class KitSelfTest
     {
         var local = Players.Local;
         if (local?.Body == null) { Check(false, "local wizard found"); yield break; }
-        var fx = PickupFx.EffectPlayerOf(local.Body);
+        var fx = Players.EffectPlayer(local);
         Check(fx != null, "found the wizard's buff effect player");
         if (fx == null) yield break;
 

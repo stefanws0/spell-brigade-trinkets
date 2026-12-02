@@ -1,6 +1,6 @@
 {
   "name": "Trinkets",
-  "version_number": "0.1.29",
+  "version_number": "0.1.30",
   "website_url": "https://github.com/stefanws0/spell-brigade-trinkets",
   "description": "Eight new pickups: Swift Feather, Haste Rune, Giant Cap, Ward Charm, Mana Spring, Lucky Clover, Gold Pouch and Jackpot Coin. Elites drop them, and some appear on the map.",
   "dependencies": [

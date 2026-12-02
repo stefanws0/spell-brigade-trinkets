@@ -24,6 +24,8 @@ internal static class PickupScale
 
     private static float _measured = -1f;
     private static int _samples;
+    private static int _tries;
+    private const int MaxTries = 25;
     private static float _nextTry;
 
     /// <summary>Longest side (world units) a trinket should have.</summary>
@@ -46,7 +48,9 @@ internal static class PickupScale
     {
         MeasureSpin(now);
         // a few samples, keeping the largest: a potion that is still popping in (scaling up) reads too small
-        if (_samples >= Samples || now < _nextTry) return;
+        // level-wide searches: a handful per game at most (a potion lying around is measured within a few tries)
+        if (_samples >= Samples || now < _nextTry || _tries >= MaxTries) return;
+        _tries++;
         _nextTry = now + 3f;
         try
         {

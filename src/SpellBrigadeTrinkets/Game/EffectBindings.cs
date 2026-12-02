@@ -19,7 +19,7 @@ internal static class EffectBindings
 {
     private static float _next;
     /// <summary>Seconds until the next look once every effect player found has its bindings.</summary>
-    private const float SettledSeconds = 30f;
+    private const float SettledSeconds = 2f; // cheap now (per wizard, no level-wide search), so no long back-off
     private static int _logs;
     private static readonly List<StatType> Needed = new();
 
@@ -34,8 +34,9 @@ internal static class EffectBindings
     public static (int Players, int Covered) Coverage()
     {
         int players = 0, covered = 0;
-        foreach (var p in UObject.FindObjectsOfType<PickupBuffEffectPlayer>())
+        foreach (var info in Players.All)
         {
+            var p = Players.EffectPlayer(info);
             var list = p?.statEffects;
             if (list == null) continue;
             players++;
@@ -92,13 +93,13 @@ internal static class EffectBindings
 
         try
         {
-            // all of them, inactive ones and the prefab included: a fixed prefab means every wizard spawned later
-            // already has the bindings (self-test round 3 still saw the First() error with only active ones patched)
-            var found = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PickupBuffEffectPlayer>());
+            // every wizard's own effect player, found under its body (Players.EffectPlayer), not by a level-wide
+            // search: those walk every loaded object and cost a frame on weaker laptops. Now() runs this right
+            // before every buff, so a wizard spawned since the last pass is covered before its first trinket buff.
             int checkedPlayers = 0, fixedPlayers = 0;
-            foreach (var o in found)
+            foreach (var info in Players.All)
             {
-                var p = o?.TryCast<PickupBuffEffectPlayer>();
+                var p = Players.EffectPlayer(info);
                 if (p == null) continue;
                 var list = p.statEffects;
                 if (list == null || list.Count == 0) continue;

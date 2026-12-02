@@ -19,6 +19,7 @@ internal static class Effects
 {
     private static BuffApplier? _applier;
     private static float _nextApplierLookup;
+    private static int _applierTries;
     private static readonly List<StaticStatModifier> Permanent = new();
     private static PlayerStats? _permanentOwner;
     private static bool _loggedCheck;
@@ -42,10 +43,12 @@ internal static class Effects
         }
 
         if (now < _nextApplierLookup) return null;
-        _nextApplierLookup = now + 1f;
+        // level-wide search, only until found (cached after), backing off while it is missing
+        _nextApplierLookup = now + Mathf.Min(4f, Mathf.Pow(2f, _applierTries++));
         ModLog.StepOnce("applier", "Effects: first BuffApplier lookup");
         var found = UObject.FindObjectOfType(Il2CppType.Of<BuffApplier>());
         _applier = found != null ? found.TryCast<BuffApplier>() : null;
+        if (_applier != null) _applierTries = 0;
         if (_applier == null) ModLog.WarnOnce("no-applier", "The game's BuffApplier was not found in this mission; timed trinkets do nothing.");
         return _applier;
     }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.30
+- No more level-wide object searches on timers (each one walks 200k+ objects, a dropped frame on weaker laptops):
+  - wizards come from the game's own player list (GameplayPlayerManager.Identities), entries kept between lookups;
+  - each wizard's buff-effect player is found under its body once and cached (buff bindings and the pickup effect use it);
+  - HUD placement searches the HUD only when the buff row changes or the screen size does, and re-measures the cached pieces in between;
+  - the health bar, the game's font, the BuffApplier and the pickup-size probe search only until found, with back-off or a try limit.
+
 ## 0.1.29
 - Self-test 740 waits 3 s after silencing the wizard (and asks the kit to clear lasting spells, kit 0.3.26+) so close-ups show the pickup effect, not the wizard's spells.
 
