@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25
+- Pickup effect: only the game's symbol layer (Ps_Icon) gets the trinket glyph (0.1.24 also put it on the radial blast), lifted clear of tall hats and 25% bigger. The old flat white flash only shows if the effect can't be made.
+- Self-test 740 runs its before/after pickups in one flat loop (the kit does not wait on nested steps).
+
 ## 0.1.24
 - New pickup effect on the wizard: a copy of the game's own super-pickup buff effect, recoloured to the trinket with the trinket's symbol as its emblem (Look.PickupEffect, Look.PickupEffectFrom). The game's blue speed / cast effect no longer plays on top for a Swift Feather or Haste Rune.
 - Self-test 740: close-up shots of the game's buff effects, the old pickup and the new one; logs every layer of the game's buff effects.

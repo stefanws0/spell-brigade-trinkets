@@ -103,7 +103,7 @@ internal static class KitSelfTest
         Call("ClearEnemies");
         Call("HideLootBeams", true);
         Call("CloseUpFollow", local.Body, 7f);
-        yield return 1.2f;
+        yield return 0.6f;
         try
         {
             PickupFx.Dump(fx, Api?.GetProperty("OutputDir")?.GetValue(null) as string);
@@ -114,7 +114,7 @@ internal static class KitSelfTest
         }
 
         // the game's own effects, as the reference for style
-        foreach (var stat in new[] { StatType.MovementSpeed, StatType.FireRate, StatType.CriticalChance })
+        foreach (var stat in new[] { StatType.MovementSpeed })
         {
             if (PickupFx.DonorEffect(fx, stat) == null) continue;
             fx.PlayEffectFor(stat);
@@ -124,20 +124,37 @@ internal static class KitSelfTest
             Capture($"vanilla-{stat}-0.35s");
             yield return 0.4f;
             Capture($"vanilla-{stat}-0.75s");
-            yield return 2.2f;
+            yield return 1.6f;
         }
 
-        // before: the trinket pickup as it was (ground burst only)
-        PickupFx.Force = false;
-        yield return Take(local, TrinketKind.GiantCap, "before");
-        // after: the new effect
-        PickupFx.Force = true;
-        foreach (var kind in new[] { TrinketKind.SwiftFeather, TrinketKind.ManaSpring, TrinketKind.GoldPouch })
+        // before (the old flat flash) and after (the new effect). The kit only waits on numbers and Func<bool>, not on
+        // nested enumerators, so this is one flat loop.
+        var runs = new[] { (TrinketKind.GiantCap, "before"), (TrinketKind.SwiftFeather, "after"), (TrinketKind.ManaSpring, "after"), (TrinketKind.GoldPouch, "after") };
+        foreach (var (kind, tag) in runs)
         {
-            yield return Take(local, kind, "after");
-            Mark($"{Trinkets.Of(kind).Name}: made from '{PickupFx.LastDonor}', {PickupFx.LastLayers} layers, {PickupFx.LastEmblems} emblem layer(s) with the trinket glyph");
-            Check(PickupFx.LastLayers > 0, $"{Trinkets.Of(kind).Name} pickup effect copied the game's buff effect");
-            Check(PickupFx.LastEmblems > 0, $"{Trinkets.Of(kind).Name} pickup effect shows the trinket's symbol");
+            PickupFx.Force = tag == "after";
+            PickupFx.LastKind = null;
+            var body = local.Body!;
+            HostDirector.Spawn(body.position + body.right * 3f, kind, "self-test");
+            yield return 0.4f;
+            Check(HostDirector.TestTake(kind), $"picked up {Trinkets.Of(kind).Name} ({tag})");
+            var name = Trinkets.Of(kind).Name.Replace(' ', '-');
+            yield return 0.1f;
+            Capture($"{tag}-{name}-0.1s");
+            yield return 0.25f;
+            Capture($"{tag}-{name}-0.35s");
+            yield return 0.4f;
+            Capture($"{tag}-{name}-0.75s");
+            yield return 0.5f;
+            Capture($"{tag}-{name}-1.25s");
+            if (tag == "after")
+            {
+                Mark($"{Trinkets.Of(kind).Name}: made from '{PickupFx.LastDonor}', {PickupFx.LastLayers} layers, {PickupFx.LastEmblems} emblem layer(s) with the trinket glyph");
+                Check(PickupFx.LastKind == kind && PickupFx.LastLayers > 0, $"{Trinkets.Of(kind).Name} pickup effect copied the game's buff effect");
+                Check(PickupFx.LastKind == kind && PickupFx.LastEmblems == 1, $"{Trinkets.Of(kind).Name} pickup effect shows the trinket's symbol on its one icon layer");
+            }
+            else Check(PickupFx.LastKind == null, "with the effect off, no pickup effect was made");
+            yield return 1.6f;
         }
 
         yield return 1.5f;
@@ -146,24 +163,6 @@ internal static class KitSelfTest
         Call("CloseUpOff");
         Call("HideLootBeams", false);
         Call("Quiet", false);
-    }
-
-    private static IEnumerator Take(PlayerInfo local, TrinketKind kind, string tag)
-    {
-        var body = local.Body!;
-        HostDirector.Spawn(body.position + body.right * 3f, kind, "self-test");
-        yield return 0.4f;
-        Check(HostDirector.TestTake(kind), $"picked up {Trinkets.Of(kind).Name} ({tag})");
-        var name = Trinkets.Of(kind).Name.Replace(' ', '-');
-        yield return 0.1f;
-        Capture($"{tag}-{name}-0.1s");
-        yield return 0.25f;
-        Capture($"{tag}-{name}-0.35s");
-        yield return 0.4f;
-        Capture($"{tag}-{name}-0.75s");
-        yield return 0.5f;
-        Capture($"{tag}-{name}-1.25s");
-        yield return 2f;
     }
 
     /// <summary>Picks up the Jackpot Coin from the test drop and checks Arcane Row's pull count went up by one.</summary>

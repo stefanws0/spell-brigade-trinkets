@@ -21,6 +21,8 @@ internal static class PickupFx
 {
     private const float MaxSeconds = 3f;
     private const float MuteSeconds = 1.5f;
+    private const float IconLift = 0.6f;
+    private const float IconScale = 1.25f;
 
     private sealed class Live
     {
@@ -45,6 +47,7 @@ internal static class PickupFx
     /// <summary>Self-test facts from the last play.</summary>
     public static int LastLayers, LastEmblems;
     public static string LastDonor = "";
+    public static TrinketKind? LastKind;
 
     public static int Alive
     {
@@ -68,17 +71,17 @@ internal static class PickupFx
     }
 
     /// <summary>A wizard (any machine's) picked up a trinket of this kind.</summary>
-    public static void Play(ulong client, TrinketKind kind, float now)
+    public static bool Play(ulong client, TrinketKind kind, float now)
     {
-        if (!Enabled) return;
+        if (!Enabled) return false;
         try
         {
             var player = Players.Find(client);
-            if (player?.Body == null) return;
+            if (player?.Body == null) return false;
             var fx = EffectPlayerOf(player.Body);
-            if (fx == null) return;
+            if (fx == null) return false;
             var donor = DonorEffect(fx, DonorStat(kind));
-            if (donor == null) return;
+            if (donor == null) return false;
 
             var src = donor.gameObject;
             var go = UObject.Instantiate(src, src.transform.parent);
@@ -90,6 +93,7 @@ internal static class PickupFx
             LastLayers = layers;
             LastEmblems = emblems;
             LastDonor = donor.gameObject.name;
+            LastKind = kind;
             var root = go.GetComponent<ParticleSystem>();
             if (root != null) root.Play(true);
             Lives.Add(new Live { Go = go, End = now + MaxSeconds });
@@ -99,10 +103,12 @@ internal static class PickupFx
             if (own != null) Mutes.Add(new Mute { Effect = own, Until = now + MuteSeconds });
             if (_played++ < 4)
                 ModLog.Info($"Pickup effect: {Trinkets.Of(kind).Name} on wizard {client}, from the game's '{LastDonor}' ({layers} layers, {emblems} emblem layer(s) given the trinket glyph).");
+            return true;
         }
         catch (Exception ex)
         {
             ModLog.ErrorThrottled("pickup-fx", ex, now, 30f);
+            return false;
         }
     }
 
@@ -200,6 +206,10 @@ internal static class PickupFx
                 main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(target, Color.white, 0.3f) * Intensity(main.startColor.color));
                 var sheet = ps.textureSheetAnimation;
                 if (sheet.enabled) sheet.enabled = false;
+                // the game's symbol sits at head height and hides in tall hats (Horatio's hourglass): lift it clear
+                // and make it a little bigger, the trinket glyphs have finer detail than the game's bold symbols
+                ps.transform.localPosition += new Vector3(0f, IconLift, 0f);
+                main.startSizeMultiplier *= IconScale;
             }
             else
             {
@@ -227,14 +237,11 @@ internal static class PickupFx
     /// </summary>
     private static bool IsEmblem(ParticleSystem ps, ParticleSystemRenderer r)
     {
+        // the game's buff effects (Ps_PickupBuff_*) are a smoke ring (WindCircle), a radial blast (Blast) and the
+        // painted symbol (Ps_Icon, texture ps_pickupbuff_icon_*): only the last one gets the trinket's glyph
+        if (ps.gameObject.name.ToLowerInvariant().Contains("icon")) return true;
         var tex = MainTexture(r.sharedMaterial);
-        if (tex == null) return false;
-        var n = tex.name.ToLowerInvariant();
-        foreach (var w in new[] { "icon", "emblem", "symbol", "arrow", "boot", "sword", "haste", "speed", "crit" })
-            if (n.Contains(w)) return true;
-        foreach (var w in new[] { "glow", "ring", "circle", "spark", "flare", "smoke", "noise", "dot", "star", "trail", "beam", "gradient", "soft", "particle" })
-            if (n.Contains(w)) return false;
-        return ps.main.maxParticles <= 2 || BurstTotal(ps) is > 0 and <= 2;
+        return tex != null && tex.name.ToLowerInvariant().Contains("icon");
     }
 
     private static int BurstTotal(ParticleSystem ps)

@@ -71,8 +71,8 @@ internal static class ClientView
             case MessageType.Taken:
             {
                 Orbs.Remove(m.OrbId);
-                OrbRenderer.Burst(m.OrbId, m.Kind);
-                PickupFx.Play(m.Client, m.Kind, Time.time);
+                // the game-style effect on the wizard; the old flat flash only if that could not be made
+                if (!PickupFx.Play(m.Client, m.Kind, Time.time)) OrbRenderer.Burst(m.OrbId, m.Kind);
                 var def = Trinkets.Of(m.Kind);
                 if (m.Client == local || def.Target == TrinketTarget.Team)
                     Banners.Enqueue((m.Kind, def.Name + "  " + TrinketRules.EffectLine(def, ModConfig.Tuning(m.Kind))));
