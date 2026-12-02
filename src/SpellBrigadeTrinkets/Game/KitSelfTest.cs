@@ -103,7 +103,8 @@ internal static class KitSelfTest
         Call("ClearEnemies");
         Call("HideLootBeams", true);
         Call("CloseUpFollow", local.Body, 7f);
-        yield return 0.6f;
+        Call("ClearPlayerSpells"); // kit 0.3.26+: vines, fists and other lasting spells out of the shots
+        yield return 3f; // spells cast before Quiet expire
         try
         {
             PickupFx.Dump(fx, Api?.GetProperty("OutputDir")?.GetValue(null) as string);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.29
+- Self-test 740 waits 3 s after silencing the wizard (and asks the kit to clear lasting spells, kit 0.3.26+) so close-ups show the pickup effect, not the wizard's spells.
+
 ## 0.1.28
 - Pickup effect symbol drawn in the game's buff-symbol style: bright painted symbol, light rim glow and a soft dark halo (tools/make_fx_glyphs.py), tinted with the trinket colour.
 
