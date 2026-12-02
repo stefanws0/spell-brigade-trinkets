@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27
+- Much less garbage with trinkets on the ground: the 3D models' triangles are re-sorted at most 20 times a second into a reused array (was a fresh array every frame), and their fade colour is only set when it changes.
+- Self-test 740 also shoots two lying trinkets up close while they spin.
+
 ## 0.1.26
 - Lighter per-frame work: the elite watch reads only elites each frame (walks all enemies ten times a second), the buff-effect search backs off once everything has its bindings, no per-frame lambdas.
 - Includes the 0.1.24/0.1.25 pickup effect (the game's own buff effect, recoloured per trinket with its symbol) and the new store icon.

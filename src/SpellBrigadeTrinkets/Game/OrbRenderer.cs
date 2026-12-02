@@ -18,7 +18,8 @@ internal static class OrbRenderer
     private const float FlashSeconds = 0.45f;
     private const float BlinkSeconds = 5f;
 
-    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    // through Ids: Shader.PropertyToID(string) needs a marshaller missing from this interop
+    private static readonly int ColorId = Ids.Of("_Color");
 
     private sealed class View
     {

@@ -113,6 +113,27 @@ internal static class KitSelfTest
             Mark("buff effect dump failed: " + ex.GetBaseException().Message);
         }
 
+        // lying trinkets up close while they spin: the triangle sort (20 a second since 0.1.27) must never show a
+        // model's far side through its near side
+        {
+            var at = local.Body.position + local.Body.right * 4.5f;
+            HostDirector.Spawn(at, TrinketKind.SwiftFeather, "self-test");
+            HostDirector.Spawn(at + local.Body.forward * 1.2f, TrinketKind.GoldPouch, "self-test");
+            yield return 0.8f;
+            Call("CloseUp", at + local.Body.forward * 0.6f, 3.5f);
+            yield return 0.6f;
+            for (int i = 0; i < 4; i++)
+            {
+                Capture($"lying-spin-{i}");
+                yield return 0.23f;
+            }
+
+            HostDirector.TestTake(TrinketKind.SwiftFeather);
+            HostDirector.TestTake(TrinketKind.GoldPouch);
+            Call("CloseUpFollow", local.Body, 7f);
+            yield return 2.5f;
+        }
+
         // the game's own effects, as the reference for style
         foreach (var stat in new[] { StatType.MovementSpeed })
         {
