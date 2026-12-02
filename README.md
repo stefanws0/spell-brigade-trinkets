@@ -1,6 +1,6 @@
 # Spell Brigade: Trinkets
 
-A BepInEx 6 (IL2CPP) mod for The Spell Brigade that adds seven timed-buff and bonus pickups. The player-facing description is in [thunderstore/README.md](thunderstore/README.md).
+A BepInEx 6 (IL2CPP) mod for The Spell Brigade that adds eight timed-buff and bonus pickups. The player-facing description is in [thunderstore/README.md](thunderstore/README.md).
 
 ## How it works
 
