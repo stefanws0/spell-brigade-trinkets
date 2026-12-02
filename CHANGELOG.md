@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.26
+- Lighter per-frame work: the elite watch reads only elites each frame (walks all enemies ten times a second), the buff-effect search backs off once everything has its bindings, no per-frame lambdas.
+- Includes the 0.1.24/0.1.25 pickup effect (the game's own buff effect, recoloured per trinket with its symbol) and the new store icon.
+
 ## 0.1.25
 - Pickup effect: only the game's symbol layer (Ps_Icon) gets the trinket glyph (0.1.24 also put it on the radial blast), lifted clear of tall hats and 25% bigger. The old flat white flash only shows if the effect can't be made.
 - Self-test 740 runs its before/after pickups in one flat loop (the kit does not wait on nested steps).
