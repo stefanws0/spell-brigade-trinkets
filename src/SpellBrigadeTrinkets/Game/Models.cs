@@ -56,7 +56,14 @@ internal static class Models
         private readonly int[] _source;
         private readonly int[] _order;
         private readonly float[] _keys;
-        private readonly int[] _sorted;
+        // The sorted triangle list lives in the game's own memory and is reused: handing Unity a managed array
+        // every frame made a fresh copy on the game's heap each time (tens of MB a second with trinkets lying around).
+        private readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int> _sorted;
+        private float _nextSort;
+        private Vector3 _lastDir;
+
+        /// <summary>Seconds between re-sorts while the view keeps turning (the model spins on the spot).</summary>
+        private const float SortSeconds = 0.05f;
 
         public Sorter(Model m)
         {
@@ -65,14 +72,18 @@ internal static class Models
             _centres = new Vector3[n];
             _order = new int[n];
             _keys = new float[n];
-            _sorted = new int[_source.Length];
+            _sorted = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int>(_source.Length);
             for (int i = 0; i < n; i++)
                 _centres[i] = (m.Vertices[_source[i * 3]] + m.Vertices[_source[i * 3 + 1]] + m.Vertices[_source[i * 3 + 2]]) / 3f;
         }
 
         /// <summary><paramref name="viewDir"/>: the camera's forward direction in the model's own space.</summary>
-        public void Apply(Mesh mesh, Vector3 viewDir)
+        public void Apply(Mesh mesh, Vector3 viewDir, float now)
         {
+            // 20 times a second is plenty for a slow spin, and nothing to do while the view hasn't turned
+            if (now < _nextSort || (viewDir - _lastDir).sqrMagnitude < 1e-6f) return;
+            _nextSort = now + SortSeconds;
+            _lastDir = viewDir;
             for (int i = 0; i < _order.Length; i++)
             {
                 _order[i] = i;

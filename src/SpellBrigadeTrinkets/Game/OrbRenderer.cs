@@ -18,6 +18,8 @@ internal static class OrbRenderer
     private const float FlashSeconds = 0.45f;
     private const float BlinkSeconds = 5f;
 
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+
     private sealed class View
     {
         public GameObject Root = null!;
@@ -32,6 +34,7 @@ internal static class OrbRenderer
         public Mesh? Mesh;
         public Material? Material;
         public Models.Sorter? Sorter;
+        public float Alpha = -1f;
         public float Pitch;
 
         // no model, but a painted picture instead of the plain orb
@@ -292,6 +295,7 @@ internal static class OrbRenderer
         v.Mesh = mesh;
         v.Material = mat;
         v.Sorter = new Models.Sorter(model);
+        v.Alpha = -1f;
         v.Pitch = model.Pitch;
         // the glow sits a little behind the model, away from the camera
         v.Halo.transform.localPosition = new Vector3(0f, 0f, 0.35f);
@@ -321,8 +325,12 @@ internal static class OrbRenderer
         var up = cam != null ? Vector3.Slerp(Vector3.up, -cam.transform.forward, 0.22f) : Vector3.up;
         mt.rotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, yaw, 0f);
         if (cam != null && v.Sorter != null && v.Mesh != null)
-            v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward));
-        if (v.Material != null && v.Material.HasProperty("_Color")) v.Material.SetColor("_Color", new Color(1f, 1f, 1f, alpha));
+            v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward), now);
+        if (v.Material != null && Mathf.Abs(alpha - v.Alpha) > 0.002f)
+        {
+            v.Alpha = alpha;
+            if (v.Material.HasProperty(ColorId)) v.Material.SetColor(ColorId, new Color(1f, 1f, 1f, alpha));
+        }
     }
 
     /// <summary>Shadow and ring on the ground under a lying trinket; the shadow shrinks a little as it bobs up.</summary>
