@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24
+- New pickup effect on the wizard: a copy of the game's own super-pickup buff effect, recoloured to the trinket with the trinket's symbol as its emblem (Look.PickupEffect, Look.PickupEffectFrom). The game's blue speed / cast effect no longer plays on top for a Swift Feather or Haste Rune.
+- Self-test 740: close-up shots of the game's buff effects, the old pickup and the new one; logs every layer of the game's buff effects.
+
 ## 0.1.23
 - Self-test: picks up the Jackpot Coin and checks that Arcane Row's Gamble pull count goes up by one (or, without Gamble, that no pull is added).
 

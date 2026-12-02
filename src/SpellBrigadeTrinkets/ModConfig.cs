@@ -24,6 +24,8 @@ internal static class ModConfig
     public static ConfigEntry<string> HudSide = null!;
     public static ConfigEntry<bool> ShowPickupText = null!;
     public static ConfigEntry<bool> WizardGlow = null!;
+    public static ConfigEntry<bool> PickupFx = null!;
+    public static ConfigEntry<string> PickupFxDonor = null!;
     public static ConfigEntry<bool> LogEffects = null!;
     public static ConfigEntry<bool> TestHotkeys = null!;
 
@@ -82,6 +84,8 @@ internal static class ModConfig
             new ConfigDescription("Only used when the game's health bar can't be found: distance of the buff icons from the bottom of the screen (pixels at 1080p).",
                 new AcceptableValueRange<float>(0f, 1000f)));
         WizardGlow = cfg.Bind("Look", "WizardGlow", true, "A soft glow in the buff's colour under every buffed wizard (yours and your teammates').");
+        PickupFx = cfg.Bind("Look", "PickupEffect", true, "On pickup, the wizard plays the game's own super-pickup buff effect, recoloured to the trinket with the trinket's symbol.");
+        PickupFxDonor = cfg.Bind("Look", "PickupEffectFrom", "MovementSpeed", "Which of the game's buff effects the pickup effect is made from: MovementSpeed, FireRate or CriticalChance.");
 
         LogEffects = cfg.Bind("Debug", "LogEffects", true, "Write a log line for every spawn, pickup and buff.");
         TestHotkeys = cfg.Bind("Debug", "TestHotkeys", false,

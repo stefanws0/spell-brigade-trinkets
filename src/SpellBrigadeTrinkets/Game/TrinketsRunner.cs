@@ -32,6 +32,7 @@ public class TrinketsRunner : MonoBehaviour
         Step("pickup-size", now, () => PickupScale.Update(now));
         Step("orbs", now, () => OrbRenderer.Render(now));
         Step("glow", now, () => WizardGlow.Render(now));
+        Step("pickup-fx", now, () => PickupFx.Update(Time.time));
         Step("hud", now, () => BuffHud.Render(now));
         Step("hotkeys", now, () => TestHotkeys.Update(now));
     }

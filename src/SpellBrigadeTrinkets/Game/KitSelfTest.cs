@@ -25,6 +25,7 @@ internal static class KitSelfTest
             Add("all trinkets on the ground", 710, DropAll);
             Add("buff icons and counter", 720, PickUpAndCheckHud);
             Add("jackpot coin gives a Gamble pull", 730, CoinGivesPull);
+            Add("pickup effect on the wizard, close up", 740, PickupEffectCloseUp);
             ModLog.Info("Self-test steps registered with the Test Kit.");
         }
         catch (Exception ex)
@@ -38,6 +39,18 @@ internal static class KitSelfTest
 
     private static void Capture(string label) => Api?.GetMethod("Capture")!.Invoke(null, new object[] { Mod, label });
     private static bool Check(bool ok, string what) => (bool)Api!.GetMethod("Check")!.Invoke(null, new object[] { Mod, ok, what })!;
+    private static void Call(string name, params object[] args)
+    {
+        try
+        {
+            Api?.GetMethod(name)?.Invoke(null, args);
+        }
+        catch (Exception ex)
+        {
+            Mark($"kit {name} failed: {ex.GetBaseException().Message}");
+        }
+    }
+
     private static void Mark(string text) => Api?.GetMethod("Mark")!.Invoke(null, new object[] { Mod, text });
 
     private static IEnumerator MeasureSize()
@@ -71,6 +84,86 @@ internal static class KitSelfTest
         bool beams = AppDomain.CurrentDomain.GetAssemblies().Any(x => x.GetName().Name == "SpellBrigadeLootBeams");
         if (beams) Check(LootBeamsLink.Linked, "Loot Beams 0.3.0+ found, trinkets report their beams to it");
         else Mark("Loot Beams not installed, no beam check");
+    }
+
+    /// <summary>
+    /// Close-up shots of the effect on the wizard at pickup: the game's own super-pickup buff effects for reference,
+    /// the old trinket pickup (effect off), then the new one for three trinkets. Also writes every layer of the game's
+    /// buff effects to the log and their pictures into the result folder.
+    /// </summary>
+    private static IEnumerator PickupEffectCloseUp()
+    {
+        var local = Players.Local;
+        if (local?.Body == null) { Check(false, "local wizard found"); yield break; }
+        var fx = PickupFx.EffectPlayerOf(local.Body);
+        Check(fx != null, "found the wizard's buff effect player");
+        if (fx == null) yield break;
+
+        Call("Quiet", true);
+        Call("ClearEnemies");
+        Call("HideLootBeams", true);
+        Call("CloseUpFollow", local.Body, 7f);
+        yield return 1.2f;
+        try
+        {
+            PickupFx.Dump(fx, Api?.GetProperty("OutputDir")?.GetValue(null) as string);
+        }
+        catch (Exception ex)
+        {
+            Mark("buff effect dump failed: " + ex.GetBaseException().Message);
+        }
+
+        // the game's own effects, as the reference for style
+        foreach (var stat in new[] { StatType.MovementSpeed, StatType.FireRate, StatType.CriticalChance })
+        {
+            if (PickupFx.DonorEffect(fx, stat) == null) continue;
+            fx.PlayEffectFor(stat);
+            yield return 0.12f;
+            Capture($"vanilla-{stat}-0.1s");
+            yield return 0.25f;
+            Capture($"vanilla-{stat}-0.35s");
+            yield return 0.4f;
+            Capture($"vanilla-{stat}-0.75s");
+            yield return 2.2f;
+        }
+
+        // before: the trinket pickup as it was (ground burst only)
+        PickupFx.Force = false;
+        yield return Take(local, TrinketKind.GiantCap, "before");
+        // after: the new effect
+        PickupFx.Force = true;
+        foreach (var kind in new[] { TrinketKind.SwiftFeather, TrinketKind.ManaSpring, TrinketKind.GoldPouch })
+        {
+            yield return Take(local, kind, "after");
+            Mark($"{Trinkets.Of(kind).Name}: made from '{PickupFx.LastDonor}', {PickupFx.LastLayers} layers, {PickupFx.LastEmblems} emblem layer(s) with the trinket glyph");
+            Check(PickupFx.LastLayers > 0, $"{Trinkets.Of(kind).Name} pickup effect copied the game's buff effect");
+            Check(PickupFx.LastEmblems > 0, $"{Trinkets.Of(kind).Name} pickup effect shows the trinket's symbol");
+        }
+
+        yield return 1.5f;
+        Check(PickupFx.Alive == 0, $"pickup effects cleaned up ({PickupFx.Alive} left)");
+        PickupFx.Force = null;
+        Call("CloseUpOff");
+        Call("HideLootBeams", false);
+        Call("Quiet", false);
+    }
+
+    private static IEnumerator Take(PlayerInfo local, TrinketKind kind, string tag)
+    {
+        var body = local.Body!;
+        HostDirector.Spawn(body.position + body.right * 3f, kind, "self-test");
+        yield return 0.4f;
+        Check(HostDirector.TestTake(kind), $"picked up {Trinkets.Of(kind).Name} ({tag})");
+        var name = Trinkets.Of(kind).Name.Replace(' ', '-');
+        yield return 0.1f;
+        Capture($"{tag}-{name}-0.1s");
+        yield return 0.25f;
+        Capture($"{tag}-{name}-0.35s");
+        yield return 0.4f;
+        Capture($"{tag}-{name}-0.75s");
+        yield return 0.5f;
+        Capture($"{tag}-{name}-1.25s");
+        yield return 2f;
     }
 
     /// <summary>Picks up the Jackpot Coin from the test drop and checks Arcane Row's pull count went up by one.</summary>
