@@ -18,6 +18,8 @@ using UObject = UnityEngine.Object;
 internal static class EffectBindings
 {
     private static float _next;
+    /// <summary>Seconds until the next look once every effect player found has its bindings.</summary>
+    private const float SettledSeconds = 30f;
     private static int _logs;
     private static readonly List<StatType> Needed = new();
 
@@ -93,12 +95,14 @@ internal static class EffectBindings
             // all of them, inactive ones and the prefab included: a fixed prefab means every wizard spawned later
             // already has the bindings (self-test round 3 still saw the First() error with only active ones patched)
             var found = UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<PickupBuffEffectPlayer>());
+            int checkedPlayers = 0, fixedPlayers = 0;
             foreach (var o in found)
             {
                 var p = o?.TryCast<PickupBuffEffectPlayer>();
                 if (p == null) continue;
                 var list = p.statEffects;
                 if (list == null || list.Count == 0) continue;
+                checkedPlayers++;
                 var have = new HashSet<StatType>();
                 var names = new List<string>();
                 var broken = new List<int>(); // entries an older build wrote wrongly (stat read back as garbage)
@@ -119,6 +123,7 @@ internal static class EffectBindings
                 bool missing = false;
                 foreach (var stat in Needed) missing |= !have.Contains(stat);
                 if (!missing) continue;
+                fixedPlayers++;
                 var added = new List<string>();
                 foreach (var stat in Needed)
                 {
@@ -153,6 +158,10 @@ internal static class EffectBindings
                 if (_logs++ < 8)
                     ModLog.Info($"Buff effects on '{p.gameObject.name}' ({(p.gameObject.scene.IsValid() ? "in the level" : "prefab")}): had [{string.Join(", ", names)}], added [{string.Join(", ", added)}] (silent effect, {donor!.StatType} as fallback); list now [{string.Join(", ", after)}].");
             }
+
+            // Everything found already has its bindings (the prefab too, so wizards spawned later come with them):
+            // this search walks every loaded object, so it backs off. Now() still runs it right before a buff.
+            if (checkedPlayers > 0 && fixedPlayers == 0) _next = now + SettledSeconds;
         }
         catch (Exception ex)
         {

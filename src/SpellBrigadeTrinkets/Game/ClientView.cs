@@ -106,6 +106,7 @@ internal static class ClientView
     public static void Update()
     {
         float t = Time.time;
-        Buffs.RemoveAll(b => b.End <= t);
+        for (int i = Buffs.Count - 1; i >= 0; i--)
+            if (Buffs[i].End <= t) Buffs.RemoveAt(i);
     }
 }

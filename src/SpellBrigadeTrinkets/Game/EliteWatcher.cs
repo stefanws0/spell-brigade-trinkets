@@ -5,9 +5,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Host only: notices elite kills without patching the game. Every frame it walks <c>Enemy.AllEnemies</c> and
-/// remembers each elite's position and health; an elite that drops to 0 health, or leaves the list while nearly
-/// dead, counts as killed there. Elite types come from the run's configurations (as in the Health Bars mod).
+/// Host only: notices elite kills without patching the game. Ten times a second it walks <c>Enemy.AllEnemies</c>
+/// for new elites and ones that left the list; every frame it reads only the elites it already knows (their
+/// position and health). An elite that drops to 0 health, or leaves the list while nearly dead, counts as killed
+/// there. Elite types come from the run's configurations (as in the Health Bars mod).
 /// </summary>
 internal static class EliteWatcher
 {
@@ -17,7 +18,13 @@ internal static class EliteWatcher
         public float HealthFraction = 1f;
         public bool Reported;
         public int Frame;
+        public Enemy? Enemy;
+        public EnemyHealthContainer? Health;
     }
+
+    /// <summary>Seconds between walks of the whole enemy list (hundreds of enemies late in a run).</summary>
+    private const float SweepSeconds = 0.1f;
+    private static float _nextSweep;
 
     private static readonly Dictionary<int, Seen> Tracked = new();
     private static readonly List<int> Gone = new();
@@ -33,6 +40,7 @@ internal static class EliteWatcher
         Tracked.Clear();
         EliteTypes.Clear();
         _runPtr = IntPtr.Zero;
+        _nextSweep = 0f;
     }
 
     public static void Update(RunManager rm)
@@ -50,6 +58,32 @@ internal static class EliteWatcher
             ModLog.Info($"Run started: {EliteTypes.Count} elite enemy types can drop trinkets.");
         }
 
+        // every frame: only the elites already known
+        foreach (var s in Tracked.Values)
+        {
+            try
+            {
+                var e = s.Enemy;
+                if (e == null || !e.isActiveAndEnabled) continue;
+                s.Position = e.transform.position;
+                var health = s.Health;
+                if (health != null && health.MaxHealth > 0f) s.HealthFraction = health.CurrentHealth / health.MaxHealth;
+                if (s.HealthFraction <= 0f && !s.Reported)
+                {
+                    s.Reported = true;
+                    Killed?.Invoke(s.Position);
+                }
+            }
+            catch (Exception ex)
+            {
+                ModLog.ErrorThrottled("elite", ex, Time.unscaledTime, 30f);
+            }
+        }
+
+        float real = Time.unscaledTime;
+        if (real < _nextSweep) return;
+        _nextSweep = real + SweepSeconds;
+
         var all = Enemy.AllEnemies;
         if (all == null) return;
         _frame++;
@@ -63,20 +97,16 @@ internal static class EliteWatcher
                 int id = e.GetInstanceID();
                 if (!Tracked.TryGetValue(id, out var s))
                 {
-                    s = new Seen();
+                    s = new Seen { Enemy = e, Health = e.GetComponent<EnemyHealthContainer>() };
                     Tracked[id] = s;
+                    if (e.isActiveAndEnabled)
+                    {
+                        s.Position = e.transform.position;
+                        if (s.Health != null && s.Health.MaxHealth > 0f) s.HealthFraction = s.Health.CurrentHealth / s.Health.MaxHealth;
+                    }
                 }
 
                 s.Frame = _frame;
-                if (!e.isActiveAndEnabled) continue;
-                s.Position = e.transform.position;
-                var health = e.GetComponent<EnemyHealthContainer>();
-                if (health != null && health.MaxHealth > 0f) s.HealthFraction = health.CurrentHealth / health.MaxHealth;
-                if (s.HealthFraction <= 0f && !s.Reported)
-                {
-                    s.Reported = true;
-                    Killed?.Invoke(s.Position);
-                }
             }
             catch (Exception ex)
             {
