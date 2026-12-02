@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.28
+- Pickup effect symbol drawn in the game's buff-symbol style: bright painted symbol, light rim glow and a soft dark halo (tools/make_fx_glyphs.py), tinted with the trinket colour.
+
 ## 0.1.27
 - Much less garbage with trinkets on the ground: the 3D models' triangles are re-sorted at most 20 times a second into a reused array (was a fresh array every frame), and their fade colour is only set when it changes.
 - Self-test 740 also shoots two lying trinkets up close while they spin.

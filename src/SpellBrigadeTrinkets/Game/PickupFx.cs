@@ -186,7 +186,8 @@ internal static class PickupFx
     private static (int Layers, int Emblems) Restyle(GameObject go, TrinketKind kind)
     {
         var target = Art.ColorOf(kind);
-        var glyph = Art.Get("buff_" + Trinkets.Of(kind).Icon)?.texture;
+        // the symbol in the game's buff-symbol style (bright fill, rim glow, dark halo: tools/make_fx_glyphs.py)
+        var glyph = (Art.Get("fx_" + Trinkets.Of(kind).Icon) ?? Art.Get("buff_" + Trinkets.Of(kind).Icon))?.texture;
         _colorIds ??= Array.ConvertAll(ColorProps, Ids.Of);
         _texIds ??= Array.ConvertAll(TexProps, Ids.Of);
         int layers = 0, emblems = 0;
@@ -203,7 +204,7 @@ internal static class PickupFx
             {
                 emblems++;
                 // the glyph is cream, painted: tint it like the HUD slot's glyph so it reads as the trinket's symbol
-                main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(target, Color.white, 0.3f) * Intensity(main.startColor.color));
+                main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(target, Color.white, 0.35f) * Intensity(main.startColor.color));
                 var sheet = ps.textureSheetAnimation;
                 if (sheet.enabled) sheet.enabled = false;
                 // the game's symbol sits at head height and hides in tall hats (Horatio's hourglass): lift it clear
