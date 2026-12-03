@@ -259,6 +259,21 @@ internal static class KitSelfTest
             Check(down, $"{c.Kind} counted down {before.Shown} -> {c.Shown}");
         }
 
+        // another mod's buff in the same row (TrinketsBuffApi, used by Arcane Row's Taskmaster frenzy)
+        var coin = Art.Get("buff_" + Trinkets.Of(TrinketKind.JackpotCoin).Icon);
+        Check(TrinketsBuffApi.ShowBuff("selftest-api", coin, new Color(1f, 0.8f, 0.25f), 6f), "TrinketsBuffApi.ShowBuff accepted a buff");
+        yield return 0.6f;
+        Capture("buff-api-row");
+        var api = BuffHud.Counters().FirstOrDefault(c => (int)c.Kind >= 100);
+        Check(api.Shown != null, "the other mod's buff is in the buff row");
+        Check(api.Shown == "6" || api.Shown == "5", $"its counter shows {api.Shown ?? "nothing"} for about 5.4 s left");
+        var apiRow = HudPlacer.LastRow;
+        var apiHit = apiRow != null ? HudPlacer.Overlapping(apiRow.Value) : null;
+        Check(apiHit == null, apiHit == null ? "the longer row overlaps no other HUD" : $"the longer row overlaps '{apiHit.Value.Name}'");
+        TrinketsBuffApi.HideBuff("selftest-api");
+        yield return 0.3f;
+        Check(!BuffHud.Counters().Any(c => (int)c.Kind >= 100), "TrinketsBuffApi.HideBuff removed it");
+
         // wait for Swift Feather's last seconds: its icon throbs and blinks
         var feather = BuffHud.Counters().FirstOrDefault(c => c.Kind == TrinketKind.SwiftFeather);
         yield return Mathf.Max(0.2f, feather.Left - 1.5f);

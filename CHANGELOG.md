@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.39
+- TrinketsBuffApi for other mods: ShowBuff(key, icon, colour, seconds), HideBuff(key) and SecondsLeft(key) put a timed buff of their own into the trinket buff row beside the health bar, in the same style (used by Arcane Row's Taskmaster frenzy).
+
 ## 0.1.38
 - Trinkets now make a sound when they appear on the ground: the game's own health-potion spawn sound (config Sound.SpawnSoundFrom: Potion, Magnet or Chest; Sound.SpawnSound to turn it off). Several appearing at once play it once.
 

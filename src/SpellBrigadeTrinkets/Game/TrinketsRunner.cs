@@ -31,7 +31,7 @@ public class TrinketsRunner : MonoBehaviour
         try
         {
             var t0 = Timing.Begin();
-            if (Players.Local == null && (ClientView.Orbs.Count > 0 || ClientView.Buffs.Count > 0)) ClientView.Clear();
+            if (Players.Local == null && (ClientView.Orbs.Count > 0 || ClientView.Buffs.Count > 0 || TrinketsBuffApi.Shown.Count > 0)) ClientView.Clear();
             ClientView.Update();
             Timing.End("view", t0, now);
         }

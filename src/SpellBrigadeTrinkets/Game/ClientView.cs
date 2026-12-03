@@ -23,6 +23,11 @@ internal sealed class ShownBuff
     public TrinketKind Kind;
     public float End;
     public float Full;
+
+    /// <summary>Set for a buff shown for another mod (TrinketsBuffApi): its own key, picture and colour.</summary>
+    public string? Key;
+    public Sprite? Icon;
+    public Color Color;
 }
 
 /// <summary>
@@ -45,6 +50,7 @@ internal static class ClientView
         Orbs.Clear();
         Buffs.Clear();
         Banners.Clear();
+        TrinketsBuffApi.Shown.Clear();
     }
 
     public static void Handle(TrinketMessage m)

@@ -97,7 +97,9 @@ internal static class BuffHud
         float t = Time.time;
         foreach (var b in ClientView.Buffs)
             if (b.Client == local.Client && b.End > t) Mine.Add(b);
-        Mine.Sort((a, b) => ((int)a.Kind).CompareTo((int)b.Kind));
+        TrinketsBuffApi.Expire(t);
+        foreach (var b in TrinketsBuffApi.Shown) Mine.Add(b);
+        Mine.Sort((a, b) => ((int)a.Kind).CompareTo((int)b.Kind)); // other mods' buffs have kinds from 100 up: last
 
         float width = Mine.Count * IconSize + Math.Max(0, Mine.Count - 1) * Gap;
         bool bannerUp = now - _bannerStart <= BannerSeconds || ClientView.Banners.Count > 0;
@@ -112,11 +114,11 @@ internal static class BuffHud
 
             var slot = i < Slots.Count ? Slots[i] : NewSlot();
             var b = Mine[i];
-            var color = Art.ColorOf(b.Kind);
-            if (slot.Kind != b.Kind)
+            var color = b.Key != null ? b.Color : Art.ColorOf(b.Kind);
+            if (slot.Kind != b.Kind || (b.Key != null && slot.Icon.sprite != b.Icon))
             {
                 slot.Kind = b.Kind;
-                slot.Icon.sprite = Art.Get("buff_" + Trinkets.Of(b.Kind).Icon) ?? Art.Get(Trinkets.Of(b.Kind).Icon);
+                slot.Icon.sprite = b.Key != null ? b.Icon : Art.Get("buff_" + Trinkets.Of(b.Kind).Icon) ?? Art.Get(Trinkets.Of(b.Kind).Icon);
             }
 
             var rt = slot.Root.GetComponent<RectTransform>();
