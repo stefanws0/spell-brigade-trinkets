@@ -43,6 +43,7 @@ internal static class PickupScale
     private static Transform? _probe;
     private static float _probeStart, _probeLastYaw, _probeTurned;
     private static float _spin;
+    private static int _spinTries;
 
     public static void Update(float now)
     {
@@ -52,7 +53,8 @@ internal static class PickupScale
         // Until the first potion/magnet is measured it keeps looking (5 s apart, then every 15 s): 0.1.33 capped the
         // tries and a run with no potion in its first minute kept the fallback size (all-mods round 12-03, step 700).
         // The cap only limits the extra samples after the first one.
-        if (_samples >= Samples || now < _nextTry || (_samples > 0 && _tries >= MaxTries)) return;
+        bool spinOpen = _spin == 0f && _probe == null; // a spin measurement still to (re)start
+        if ((_samples >= Samples && !spinOpen) || now < _nextTry || (_samples > 0 && !spinOpen && _tries >= MaxTries)) return;
         _tries++;
         _nextTry = now + (_tries > MaxTries ? 15f : 5f);
         try
@@ -147,7 +149,7 @@ internal static class PickupScale
         }
 
         _probe = t;
-        _probeStart = Time.unscaledTime;
+        _probeStart = Time.time; // game time: a shop pausing the game must not count as "not turning"
         _probeLastYaw = t.eulerAngles.y;
         _probeTurned = 0f;
     }
@@ -156,22 +158,31 @@ internal static class PickupScale
     private static void MeasureSpin(float now)
     {
         if (_probe == null || _spin != 0f) return;
+        bool retry = false;
         try
         {
+            float t = Time.time;
             float yaw = _probe.eulerAngles.y;
             _probeTurned += Mathf.DeltaAngle(_probeLastYaw, yaw);
             _probeLastYaw = yaw;
-            if (now - _probeStart < 2f) return;
-            float rate = _probeTurned / (now - _probeStart);
-            _spin = Mathf.Abs(rate) > 10f ? rate : FallbackSpin;
-            ModLog.Info(FormattableString.Invariant($"The game's potion turns {rate:0} degrees a second; trinkets spin at {_spin:0}."));
+            if (t - _probeStart < 2f) return;
+            float rate = _probeTurned / (t - _probeStart);
+            // a potion that didn't turn (still landing, or paused somehow) is measured again from the next sample
+            // instead of locking in the fallback for the whole game (all-mods round 12-03 logged 90 instead of 180)
+            if (Mathf.Abs(rate) > 10f)
+            {
+                _spin = rate;
+                ModLog.Info(FormattableString.Invariant($"The game's potion turns {rate:0} degrees a second; trinkets spin at {_spin:0}."));
+            }
+            else retry = true;
         }
         catch
         {
-            _spin = FallbackSpin; // the potion was picked up mid-measurement
+            retry = true; // the potion was picked up mid-measurement
         }
         finally
         {
+            if (retry) { _probe = null; _spinTries++; if (_spinTries >= 5) _spin = FallbackSpin; }
             if (_spin != 0f) _probe = null;
         }
     }

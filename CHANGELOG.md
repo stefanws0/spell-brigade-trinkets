@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.36
+- Trinket spin copies the game's potion more reliably: measured on game time (a pause no longer reads as "not turning"), and a failed measurement is retried (up to 5 times) instead of keeping the 90 degrees/s fallback for the whole game.
+
 ## 0.1.35
 - Fix (from 0.1.33): the game's potion size kept being looked for only a minute; a run without a potion early kept the fallback trinket size and spin. Now it keeps looking (every 5 s, later every 15 s) until the first one is measured.
 - Self-test 700 waits up to 40 s for the measurement (a shop can pause the game first).
