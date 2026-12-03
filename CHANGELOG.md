@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.33
+- Lying trinkets re-sort their faces at most one per frame and only after the view turned about 3 degrees (they all re-sorted in the same frame before: the most frequent slow frame in testing).
+- The game's potion is measured for trinket size with fewer level-wide searches (3 samples, at most 12 tries, 5 s apart).
+- The 480 ms frame seen in test rounds was the test-only debug screenshot (Debug.TestHotkeys); it is now timed as "test-hotkeys". Players never have it.
+
 ## 0.1.32
 - Each part of the mod's per-frame work is timed; any part taking over 2 ms is logged (first 12 one by one, then a per-minute summary with count and worst), to pin down remaining slow frames on weak laptops.
 - Elite kill watch walks the enemy list 4 times a second instead of 10 (big hordes).

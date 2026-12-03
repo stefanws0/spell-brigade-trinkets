@@ -45,7 +45,7 @@ public class TrinketsRunner : MonoBehaviour
         try { var t0 = Timing.Begin(); PickupFx.Update(Time.time); Timing.End("pickup-fx", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("pickup-fx", ex, now); }
         try { var t0 = Timing.Begin(); BuffHud.Render(now); Timing.End("hud", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("hud", ex, now); }
         Timing.Summary(now);
-        try { var t0 = Timing.Begin(); TestHotkeys.Update(now); Timing.End("hotkeys", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("hotkeys", ex, now); }
+        try { var t0 = Timing.Begin(); TestHotkeys.Update(now); Timing.End("test-hotkeys", t0, now); /* debug captures (ReadPixels + PNG), only with Debug.TestHotkeys on */ } catch (Exception ex) { ModLog.ErrorThrottled("hotkeys", ex, now); }
     }
 
     /// <summary>Marks a normal quit, so the next start can tell a crash from a clean exit.</summary>

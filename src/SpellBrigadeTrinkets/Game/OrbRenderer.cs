@@ -330,7 +330,11 @@ internal static class OrbRenderer
         var up = cam != null ? Vector3.Slerp(Vector3.up, -cam.transform.forward, 0.22f) : Vector3.up;
         mt.rotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, yaw, 0f);
         if (cam != null && v.Sorter != null && v.Mesh != null)
+        {
+            long ts = Timing.Begin();
             v.Sorter.Apply(v.Mesh, mt.InverseTransformDirection(cam.transform.forward), now);
+            Timing.End("orbs/sort", ts, now);
+        }
         if (v.Material != null && Mathf.Abs(alpha - v.Alpha) > 0.002f)
         {
             v.Alpha = alpha;

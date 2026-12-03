@@ -65,6 +65,13 @@ internal static class Models
         /// <summary>Seconds between re-sorts while the view keeps turning (the model spins on the spot).</summary>
         private const float SortSeconds = 0.05f;
 
+        /// <summary>Frame of the last re-sort of any trinket: at most one trinket re-sorts per frame (perf pass 0.1.33:
+        /// all lying trinkets re-sorted in the same frame, 84 frames a minute over 2 ms with a handful lying around).</summary>
+        private static int _sortFrame = -1;
+
+        /// <summary>Squared change of the view direction below which the old order is kept (about 3 degrees).</summary>
+        private const float TurnSq = 0.0025f;
+
         public Sorter(Model m)
         {
             _source = m.Triangles;
@@ -81,7 +88,10 @@ internal static class Models
         public void Apply(Mesh mesh, Vector3 viewDir, float now)
         {
             // 20 times a second is plenty for a slow spin, and nothing to do while the view hasn't turned
-            if (now < _nextSort || (viewDir - _lastDir).sqrMagnitude < 1e-6f) return;
+            if (now < _nextSort || (viewDir - _lastDir).sqrMagnitude < TurnSq) return;
+            int frame = Time.frameCount;
+            if (frame == _sortFrame) return; // another trinket sorted this frame: try again next frame
+            _sortFrame = frame;
             _nextSort = now + SortSeconds;
             _lastDir = viewDir;
             for (int i = 0; i < _order.Length; i++)

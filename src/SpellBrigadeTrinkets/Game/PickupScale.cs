@@ -20,12 +20,12 @@ internal static class PickupScale
     /// </summary>
     private const float Relative = 0.75f; // Stefan, 30 Nov: 0.5, then "25 percent bigger" (0.625), then "20 percent bigger"
 
-    private const int Samples = 5;
+    private const int Samples = 3; // each sample is a level-wide search (~8 ms on the test PC)
 
     private static float _measured = -1f;
     private static int _samples;
     private static int _tries;
-    private const int MaxTries = 25;
+    private const int MaxTries = 12;
     private static float _nextTry;
 
     /// <summary>Longest side (world units) a trinket should have.</summary>
@@ -51,7 +51,7 @@ internal static class PickupScale
         // level-wide searches: a handful per game at most (a potion lying around is measured within a few tries)
         if (_samples >= Samples || now < _nextTry || _tries >= MaxTries) return;
         _tries++;
-        _nextTry = now + 3f;
+        _nextTry = now + 5f;
         try
         {
             if (Try(Il2CppType.Of<HealthPickup>(), "health potion") || Try(Il2CppType.Of<MagnetPickup>(), "magnet")) return;
