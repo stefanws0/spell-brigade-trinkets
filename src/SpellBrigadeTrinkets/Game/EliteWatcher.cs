@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Host only: notices elite kills without patching the game. Ten times a second it walks <c>Enemy.AllEnemies</c>
+/// Host only: notices elite kills without patching the game. Four times a second it walks <c>Enemy.AllEnemies</c>
 /// for new elites and ones that left the list; every frame it reads only the elites it already knows (their
 /// position and health). An elite that drops to 0 health, or leaves the list while nearly dead, counts as killed
 /// there. Elite types come from the run's configurations (as in the Health Bars mod).
@@ -23,7 +23,7 @@ internal static class EliteWatcher
     }
 
     /// <summary>Seconds between walks of the whole enemy list (hundreds of enemies late in a run).</summary>
-    private const float SweepSeconds = 0.1f;
+    private const float SweepSeconds = 0.25f; // 0.1 s cost a frame spike in big hordes on weak laptops
     private static float _nextSweep;
 
     private static readonly Dictionary<int, Seen> Tracked = new();

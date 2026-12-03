@@ -17,30 +17,35 @@ public class TrinketsRunner : MonoBehaviour
     public void Update()
     {
         var now = Time.unscaledTime;
-        try { Players.Update(now); } catch (Exception ex) { ModLog.ErrorThrottled("players", ex, now); }
-        try { Net.EnsureHandler(Net.Manager); } catch (Exception ex) { ModLog.ErrorThrottled("net", ex, now); }
+        try { var t0 = Timing.Begin(); Players.Update(now); Timing.End("players", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("players", ex, now); }
+        try { var t0 = Timing.Begin(); Net.EnsureHandler(Net.Manager); Timing.End("net", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("net", ex, now); }
         try
         {
+            var t0 = Timing.Begin();
             if (Net.IsAuthority(Net.Manager)) HostDirector.Update(Time.time);
             else if (HostDirector.Active) HostDirector.Reset();
+            Timing.End("host", t0, now);
         }
         catch (Exception ex) { ModLog.ErrorThrottled("host", ex, now); }
 
         try
         {
+            var t0 = Timing.Begin();
             if (Players.Local == null && (ClientView.Orbs.Count > 0 || ClientView.Buffs.Count > 0)) ClientView.Clear();
             ClientView.Update();
+            Timing.End("view", t0, now);
         }
         catch (Exception ex) { ModLog.ErrorThrottled("view", ex, now); }
 
-        try { if (!Preload.Done && Players.Local == null) Preload.Step(); } catch (Exception ex) { ModLog.ErrorThrottled("preload", ex, now); }
-        try { EffectBindings.Update(now); } catch (Exception ex) { ModLog.ErrorThrottled("bindings", ex, now); }
-        try { PickupScale.Update(now); } catch (Exception ex) { ModLog.ErrorThrottled("pickup-size", ex, now); }
-        try { OrbRenderer.Render(now); } catch (Exception ex) { ModLog.ErrorThrottled("orbs", ex, now); }
-        try { WizardGlow.Render(now); } catch (Exception ex) { ModLog.ErrorThrottled("glow", ex, now); }
-        try { PickupFx.Update(Time.time); } catch (Exception ex) { ModLog.ErrorThrottled("pickup-fx", ex, now); }
-        try { BuffHud.Render(now); } catch (Exception ex) { ModLog.ErrorThrottled("hud", ex, now); }
-        try { TestHotkeys.Update(now); } catch (Exception ex) { ModLog.ErrorThrottled("hotkeys", ex, now); }
+        try { var t0 = Timing.Begin(); if (!Preload.Done && Players.Local == null) Preload.Step(); Timing.End("preload", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("preload", ex, now); }
+        try { var t0 = Timing.Begin(); EffectBindings.Update(now); Timing.End("bindings", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("bindings", ex, now); }
+        try { var t0 = Timing.Begin(); PickupScale.Update(now); Timing.End("pickup-size", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("pickup-size", ex, now); }
+        try { var t0 = Timing.Begin(); OrbRenderer.Render(now); Timing.End("orbs", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("orbs", ex, now); }
+        try { var t0 = Timing.Begin(); WizardGlow.Render(now); Timing.End("glow", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("glow", ex, now); }
+        try { var t0 = Timing.Begin(); PickupFx.Update(Time.time); Timing.End("pickup-fx", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("pickup-fx", ex, now); }
+        try { var t0 = Timing.Begin(); BuffHud.Render(now); Timing.End("hud", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("hud", ex, now); }
+        Timing.Summary(now);
+        try { var t0 = Timing.Begin(); TestHotkeys.Update(now); Timing.End("hotkeys", t0, now); } catch (Exception ex) { ModLog.ErrorThrottled("hotkeys", ex, now); }
     }
 
     /// <summary>Marks a normal quit, so the next start can tell a crash from a clean exit.</summary>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.32
+- Each part of the mod's per-frame work is timed; any part taking over 2 ms is logged (first 12 one by one, then a per-minute summary with count and worst), to pin down remaining slow frames on weak laptops.
+- Elite kill watch walks the enemy list 4 times a second instead of 10 (big hordes).
+- HUD placement re-measures once a second instead of twice while a buff is shown.
+- Self-test: the "icon row right next to the tip" check now measures from the last HUD piece beside the bar the row slid past (e.g. Elements' stoneskin bar).
+
 ## 0.1.31
 - Trinket models and pictures are built outside missions (menus, hub, loading), one per frame, instead of all at once when the first trinkets drop (a 485 ms frame in testing).
 - HUD placement re-measures only the HUD pieces in the lower half of the screen between full passes (fewer slow frames while a buff is shown).

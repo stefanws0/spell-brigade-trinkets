@@ -231,7 +231,10 @@ internal static class KitSelfTest
         if (bar != null && row != null)
         {
             Check(row.Value.xMin >= bar.Value.xMax, "icon row starts right of the HP bar's right tip");
-            Check(row.Value.xMin - bar.Value.xMax < bar.Value.height * 2f, "icon row sits right next to the tip, not far off");
+            // measured from the tip, or from the last HUD piece beside it (Elements' stoneskin bar) that the row slid past
+            float edge = Mathf.Max(bar.Value.xMax, HudPlacer.TipEdge);
+            Mark($"row placed after x {edge:0} (bar tip {bar.Value.xMax:0})");
+            Check(row.Value.xMin - edge < bar.Value.height * 2f, "icon row sits right next to the tip (or the HUD piece beside it), not far off");
             Check(Mathf.Abs(row.Value.center.y - bar.Value.center.y) < bar.Value.height, "icon row is level with the bar");
             var hit = HudPlacer.Overlapping(row.Value);
             Check(hit == null, hit == null ? "icon row overlaps no other HUD" : $"icon row overlaps '{hit.Value.Name}' {Fmt(hit.Value.Box)}");

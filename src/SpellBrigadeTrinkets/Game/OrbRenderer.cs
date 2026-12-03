@@ -118,8 +118,10 @@ internal static class OrbRenderer
             {
                 if (!Views.TryGetValue(kv.Key, out var v) || v.Root == null)
                 {
+                    long tc = Timing.Begin();
                     v = Create(kv.Key);
                     Views[kv.Key] = v;
+                    Timing.End("orbs/create", tc, now);
                 }
 
                 if (v.Kind != o.Info.Kind)
@@ -130,7 +132,9 @@ internal static class OrbRenderer
                     var art = model == null ? Art.Get("buff_" + Trinkets.Of(o.Info.Kind).Icon) : null;
                     v.Art = art != null;
                     v.Icon.sprite = art ?? Art.Get(Trinkets.Of(o.Info.Kind).Icon);
+                    long tm = Timing.Begin();
                     SetModel(v, model);
+                    Timing.End("orbs/model", tm, now);
                 }
 
                 var color = Art.ColorOf(o.Info.Kind);

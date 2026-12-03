@@ -17,7 +17,7 @@ using UObject = UnityEngine.Object;
 /// </summary>
 internal static class HudPlacer
 {
-    private const float ScanSeconds = 0.5f;
+    private const float ScanSeconds = 1f; // was 0.5 s: the perf pass found the re-measure among the >2 ms frames
 
     private struct Box
     {
@@ -43,6 +43,9 @@ internal static class HudPlacer
 
     /// <summary>Where the icon row went last (screen pixels), for the self-test.</summary>
     public static Rect? LastRow { get; private set; }
+
+    /// <summary>Self-test: the right edge the row was placed after (the bar's tip, or the last HUD piece beside it it slid past).</summary>
+    public static float TipEdge { get; private set; }
 
     /// <summary>Self-test: the first HUD piece (name, box) overlapping a rect, or null.</summary>
     public static (string Name, Rect Box)? Overlapping(Rect r)
@@ -158,6 +161,7 @@ internal static class HudPlacer
             // The level-wide search for HUD graphics (several ms, a dropped frame on weak laptops) runs only when the
             // buff row changes or the screen size does; in between the cached pieces are just measured again.
             bool full = _rescan || Screen.width != _scanW || Screen.height != _scanH;
+            long t0 = Timing.Begin();
             if (full)
             {
                 _rescan = false;
@@ -203,6 +207,7 @@ internal static class HudPlacer
                 }
             }
             if (full) _graphics.Clear(); // only the candidates are kept
+            Timing.End(full ? "hud/full-scan" : "hud/re-measure", t0, now);
         }
         catch (Exception ex)
         {
@@ -231,11 +236,13 @@ internal static class HudPlacer
             float cy = bar.center.y - rowH / 2f;
             float yb = Mathf.Max(bar.yMin - 4f * px, cy);
             float x = bar.xMax + gap;
+            float edge = bar.xMax;
             for (int i = 0; i < 40 && x + rowW <= sw - 4f * px; i++)
             {
                 var want = new Rect(x, yb, rowW, rowH);
                 var hit = FirstHit(want);
-                if (hit == null) return Report(want, "beside the bar's right tip");
+                if (hit == null) { TipEdge = edge; return Report(want, i == 0 ? "beside the bar's right tip" : "beside the bar's right tip, past other HUD art"); }
+                edge = hit.Value.xMax;
                 x = hit.Value.xMax + gap;
             }
         }

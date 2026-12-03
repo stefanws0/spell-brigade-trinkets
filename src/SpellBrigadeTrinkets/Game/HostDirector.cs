@@ -73,10 +73,15 @@ internal static class HostDirector
             ModLog.Info("Mission started: trinkets are on.");
         }
 
+        float un = UnityEngine.Time.unscaledTime;
+        var t0 = Timing.Begin();
         EliteWatcher.Update(rm);
+        Timing.End("host/elites", t0, un);
+        t0 = Timing.Begin();
         MapSpawn(now);
         Expire(now);
         Pickups(now);
+        Timing.End("host/spawn-pickups", t0, un);
         foreach (var piece in Ledger.Tick(now)) Effects.ApplyTimed(piece.Client, piece.Kind, piece.Seconds, now);
         if (_checkAt > 0f && now >= _checkAt)
         {
@@ -90,7 +95,9 @@ internal static class HostDirector
             _nextResend = now + ResendSeconds;
             var list = new List<OrbInfo>();
             foreach (var o in Orbs.Values) list.Add(o.Info);
+            t0 = Timing.Begin();
             Net.SendToAll(Messages.Orbs(list));
+            Timing.End("host/send-orbs", t0, un);
         }
     }
 
