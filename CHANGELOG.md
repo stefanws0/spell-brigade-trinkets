@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.1.36
+## 0.1.37
 - Trinket spin copies the game's potion more reliably: measured on game time (a pause no longer reads as "not turning"), and a failed measurement is retried (up to 5 times) instead of keeping the 90 degrees/s fallback for the whole game.
+
+## 0.1.36
+- Changelog wording cleaned up. No code changes.
 
 ## 0.1.35
 - Fix (from 0.1.33): the game's potion size kept being looked for only a minute; a run without a potion early kept the fallback trinket size and spin. Now it keeps looking (every 5 s, later every 15 s) until the first one is measured.
@@ -59,7 +62,7 @@
 - Self-test: picks up the Jackpot Coin and checks that Arcane Row's Gamble pull count goes up by one (or, without Gamble, that no pull is added).
 
 ## 0.1.22
-- New trinket: the Jackpot Coin (Stefan's Meshy jackpot coin from Arcane Row's Gamble). Picking it up gives one more pull on the Gamble slot machine this mission. It only drops while the host has Gamble (Arcane Row 0.6.0 with GambleApi); a wizard without Gamble who picks one up gets 40 gold instead.
+- New trinket: the Jackpot Coin (a Meshy-made jackpot coin, same as Arcane Row's Gamble). Picking it up gives one more pull on the Gamble slot machine this mission. It only drops while the host has Gamble (Arcane Row 0.6.0 with GambleApi); a wizard without Gamble who picks one up gets 40 gold instead.
 - Mana Spring and Giant Cap no longer flash the game's cast-speed emblem on the wizard: they get a silent buff effect, and the trinket's own ring and pickup burst show them.
 - TrinketsApi.Pickups for other mods (the Minimap): the trinkets on the ground with position, colour, icon and name.
 
@@ -67,7 +70,7 @@
 - Buff icons now follow the game's own spell slots: a black disc, a thin glowing ring in the trinket colour that empties as the buff runs out, and a single-colour painted glyph (feather, rune, mushroom, shield charm, spring, clover, pouch) tinted the same colour.
 
 ## 0.1.20
-- The Ward Charm is a 3D model now (Stefan's Meshy shield charm), spinning like the others, and its buff icon is rendered from that model.
+- The Ward Charm is a 3D model now (a Meshy-made shield charm), spinning like the others, and its buff icon is rendered from that model.
 
 ## 0.1.19
 - Trinkets are 20% bigger (0.75 of the potion bottle).
@@ -87,7 +90,7 @@
 - Buff icons beside the HP bar tip no longer hang down onto the thin XP line at the bottom of the screen: their bottom lines up with the bar's bottom.
 
 ## 0.1.15
-- Buff icons sit right after the HP bar's right tip, level with the bar (where Stefan's arrow pointed).
+- Buff icons sit right after the HP bar's right tip, level with the bar.
 - Buff icons use painted art rendered from each trinket's own model; the Ward Charm got a painted shield picture, also used on the ground until it has a model.
 - No more pickup text like "Gold Pouch  Team: +25 gold" (Look.ShowPickupText brings it back).
 - Trinkets are 25% bigger (0.625 of the potion bottle) and spin on the spot like the potion, at its measured speed.
@@ -98,11 +101,11 @@
 - Self-test checks that every wizard's buff-effect list really holds Size and XPGain entries.
 
 ## 0.1.13
-- Trinkets are half the potion bottle's size (self-test measured the bottle at 1.16 units, so about 0.58), which is half of what Stefan saw.
+- Trinkets are half the potion bottle's size (self-test measured the bottle at 1.16 units, so about 0.58), which is half of what they were before.
 - Giant Cap and Mana Spring still logged the game's "Sequence contains no matching element" error: the buff-effect entries are now added to every effect player including inactive ones and the prefab, and read back into the log.
 
 ## 0.1.12
-- Trinkets are about half the size Stefan saw (0.75 of the potion bottle's longest side, around 0.6 units instead of 1.22).
+- Trinkets are about half their earlier size (0.75 of the potion bottle's longest side, around 0.6 units instead of 1.22).
 
 ## 0.1.11
 - Trinket size now comes from the potion's (or magnet's) own model alone: 0.1.10 still added the potion's respawn ring, which made trinkets about 1.5x the bottle. Parts the game hasn't drawn yet are ignored instead of stretching the measurement.
