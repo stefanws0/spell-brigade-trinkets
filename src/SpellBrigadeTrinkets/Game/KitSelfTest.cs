@@ -56,7 +56,7 @@ internal static class KitSelfTest
     private static IEnumerator MeasureSize()
     {
         // the kit drops a health potion and a magnet at order 300; give the measuring a few samples
-        float until = Time.unscaledTime + 15f;
+        float until = Time.unscaledTime + 40f; // shops can pause the game first (all-mods round 12-03)
         yield return (Func<bool>)(() => PickupScale.Measured || Time.unscaledTime > until);
         yield return 7f;
         Mark(FormattableString.Invariant($"pickup model longest side = {PickupScale.PickupLongest:0.00}, trinket size = {PickupScale.Size:0.00} units"));

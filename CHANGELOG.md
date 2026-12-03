@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35
+- Fix (from 0.1.33): the game's potion size kept being looked for only a minute; a run without a potion early kept the fallback trinket size and spin. Now it keeps looking (every 5 s, later every 15 s) until the first one is measured.
+- Self-test 700 waits up to 40 s for the measurement (a shop can pause the game first).
+
 ## 0.1.34
 - Pickup effect: the floating symbol takes the trinket's full colour (it bloomed to cream; the Gold Pouch blended into gold hats), and the white burst shards carry a light tint of the trinket's colour.
 

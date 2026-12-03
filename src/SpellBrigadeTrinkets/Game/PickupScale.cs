@@ -49,9 +49,12 @@ internal static class PickupScale
         MeasureSpin(now);
         // a few samples, keeping the largest: a potion that is still popping in (scaling up) reads too small
         // level-wide searches: a handful per game at most (a potion lying around is measured within a few tries)
-        if (_samples >= Samples || now < _nextTry || _tries >= MaxTries) return;
+        // Until the first potion/magnet is measured it keeps looking (5 s apart, then every 15 s): 0.1.33 capped the
+        // tries and a run with no potion in its first minute kept the fallback size (all-mods round 12-03, step 700).
+        // The cap only limits the extra samples after the first one.
+        if (_samples >= Samples || now < _nextTry || (_samples > 0 && _tries >= MaxTries)) return;
         _tries++;
-        _nextTry = now + 5f;
+        _nextTry = now + (_tries > MaxTries ? 15f : 5f);
         try
         {
             if (Try(Il2CppType.Of<HealthPickup>(), "health potion") || Try(Il2CppType.Of<MagnetPickup>(), "magnet")) return;
