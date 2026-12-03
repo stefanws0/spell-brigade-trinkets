@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.37
+- Trinkets now make a sound when they appear on the ground: the game's own health-potion spawn sound (config Sound.SpawnSoundFrom: Potion, Magnet or Chest; Sound.SpawnSound to turn it off). Several appearing at once play it once.
+
 ## 0.1.36
 - Trinket spin copies the game's potion more reliably: measured on game time (a pause no longer reads as "not turning"), and a failed measurement is retried (up to 5 times) instead of keeping the 90 degrees/s fallback for the whole game.
 

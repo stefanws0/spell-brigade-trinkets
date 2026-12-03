@@ -26,6 +26,8 @@ internal static class ModConfig
     public static ConfigEntry<bool> WizardGlow = null!;
     public static ConfigEntry<bool> PickupFx = null!;
     public static ConfigEntry<string> PickupFxDonor = null!;
+    public static ConfigEntry<bool> SpawnSound = null!;
+    public static ConfigEntry<string> SpawnSoundFrom = null!;
     public static ConfigEntry<bool> LogEffects = null!;
     public static ConfigEntry<bool> TestHotkeys = null!;
 
@@ -86,6 +88,9 @@ internal static class ModConfig
         WizardGlow = cfg.Bind("Look", "WizardGlow", true, "A soft glow in the buff's colour under every buffed wizard (yours and your teammates').");
         PickupFx = cfg.Bind("Look", "PickupEffect", true, "On pickup, the wizard plays the game's own super-pickup buff effect, recoloured to the trinket with the trinket's symbol.");
         PickupFxDonor = cfg.Bind("Look", "PickupEffectFrom", "MovementSpeed", "Which of the game's buff effects the pickup effect is made from: MovementSpeed, FireRate or CriticalChance.");
+
+        SpawnSound = cfg.Bind("Sound", "SpawnSound", true, "Play a sound when a trinket appears on the ground (borrowed from the game).");
+        SpawnSoundFrom = cfg.Bind("Sound", "SpawnSoundFrom", "Potion", "Which of the game's pickups lends its spawn sound: Potion, Magnet or Chest.");
 
         LogEffects = cfg.Bind("Debug", "LogEffects", true, "Write a log line for every spawn, pickup and buff.");
         TestHotkeys = cfg.Bind("Debug", "TestHotkeys", false,

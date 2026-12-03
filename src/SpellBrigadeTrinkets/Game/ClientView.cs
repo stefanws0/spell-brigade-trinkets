@@ -59,7 +59,11 @@ internal static class ClientView
                 {
                     Keep.Add(o.Id);
                     if (Orbs.TryGetValue(o.Id, out var known)) known.Info = o;
-                    else Orbs[o.Id] = new ShownOrb { Info = o, Since = now, BornGameTime = Time.time };
+                    else
+                    {
+                        Orbs[o.Id] = new ShownOrb { Info = o, Since = now, BornGameTime = Time.time };
+                        Sounds.Spawned(new Vector3(o.X, o.Y, o.Z), now);
+                    }
                 }
 
                 Drop.Clear();

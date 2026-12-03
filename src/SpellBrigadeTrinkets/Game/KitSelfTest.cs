@@ -70,8 +70,11 @@ internal static class KitSelfTest
     {
         // natural drops may already lie around in an all-mods round: count only what this step adds
         var (shown0, models0) = OrbRenderer.Census();
+        int sounds0 = Sounds.Played;
         HostDirector.SpawnTest(true);
         yield return 1.5f;
+        Mark($"spawn sound: {(Sounds.Source == "" ? "none found" : "the game's " + Sounds.Source)}, played {Sounds.Played - sounds0}x for this drop");
+        Check(Sounds.Played > sounds0, "trinkets appearing played the game's pickup spawn sound");
         Capture("all-seven-on-ground");
         // a second shot later, still next to the kit's potion and magnet if they lie close by
         yield return 2f;
