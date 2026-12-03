@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.34
+- Pickup effect: the floating symbol takes the trinket's full colour (it bloomed to cream; the Gold Pouch blended into gold hats), and the white burst shards carry a light tint of the trinket's colour.
+
 ## 0.1.33
 - Lying trinkets re-sort their faces at most one per frame and only after the view turned about 3 degrees (they all re-sorted in the same frame before: the most frequent slow frame in testing).
 - The game's potion is measured for trinket size with fewer level-wide searches (3 samples, at most 12 tries, 5 s apart).
